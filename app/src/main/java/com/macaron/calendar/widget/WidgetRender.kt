@@ -37,8 +37,10 @@ internal object WidgetRender {
     private const val REQUEST_NEXT_MONTH = 41_102
     private const val REQUEST_THIS_MONTH = 41_103
 
-    private const val DATE_SP = 12f
-    private const val LARGE_DATE_SP = 14f
+    private const val DATE_SP = 15f
+    private const val LARGE_DATE_SP = 17f
+    private const val LUNAR_SP = 9f
+    private const val BADGE_SP = 8f
     private const val MINI_TITLE_SP = 9.5f
     private const val MINI_DATE_SP = 8.5f
     private const val MINI_DATE_LARGE_SP = 9.5f
@@ -137,18 +139,26 @@ internal object WidgetRender {
             views.setTextColor(
                 dateId,
                 when {
-                    isToday -> WidgetPalette.ACCENT
+                    isToday -> WidgetPalette.WHITE
                     weekday == DayOfWeek.SATURDAY.value || weekday == DayOfWeek.SUNDAY.value ->
                         WidgetPalette.WEEKEND
 
                     else -> WidgetPalette.TEXT_PRIMARY
                 },
             )
+            views.setInt(cellBgId, "setBackgroundResource", 0)
             views.setInt(
-                cellBgId,
+                dateId,
                 "setBackgroundResource",
-                if (isToday && !large) R.drawable.widget_today_soft else 0,
+                if (isToday && !large) R.drawable.widget_mini_today else 0,
             )
+            if (isToday && !large) {
+                val pad = (8 * context.resources.displayMetrics.density).toInt()
+                val vpad = (3 * context.resources.displayMetrics.density).toInt()
+                views.setViewPadding(dateId, pad, vpad, pad, vpad)
+            } else {
+                views.setViewPadding(dateId, 0, 0, 0, 0)
+            }
 
             val subject = if (settings.showLunar && !large) info?.subject.orEmpty() else ""
             if (subject.isEmpty()) {
@@ -156,6 +166,7 @@ internal object WidgetRender {
                 views.setViewVisibility(lunarId, View.GONE)
             } else {
                 views.setTextViewText(lunarId, subject)
+                views.setTextViewTextSize(lunarId, TypedValue.COMPLEX_UNIT_SP, LUNAR_SP)
                 views.setViewVisibility(lunarId, View.VISIBLE)
                 views.setTextColor(lunarId, subjectColor(info))
             }
@@ -165,6 +176,7 @@ internal object WidgetRender {
                 views.setViewVisibility(badgeId, View.GONE)
             } else {
                 views.setTextViewText(badgeId, if (holiday.off) "休" else "班")
+                views.setTextViewTextSize(badgeId, TypedValue.COMPLEX_UNIT_SP, BADGE_SP)
                 views.setTextColor(
                     badgeId,
                     if (holiday.off) WidgetPalette.MINT_TEXT else WidgetPalette.WORK_TEXT,
@@ -231,6 +243,14 @@ internal object WidgetRender {
         }
 
         val count = state.occurrenceCount(todayEpochDay)
+        views.setTextViewText(
+            R.id.today_extra,
+            if (count == 0) "今天没有日程" else "今天 $count 个日程",
+        )
+        views.setTextColor(
+            R.id.today_extra,
+            if (count == 0) WidgetPalette.TEXT_SECONDARY else WidgetPalette.ACCENT,
+        )
         if (count > 0) {
             val line = if (parts.isEmpty()) {
                 "$count 个日程"
@@ -300,6 +320,11 @@ internal object WidgetRender {
         }
 
         views.setOnClickPendingIntent(R.id.widget_root, openApp(context))
+        val weeks = ((startColumn + daysInMonth) + 6) / 7
+        WidgetIds.miniRows.forEachIndexed { row, id ->
+            views.setViewVisibility(id, if (row < weeks) View.VISIBLE else View.GONE)
+        }
+
         views.setTextViewText(R.id.mini_title, "${month.monthValue}月")
         views.setTextViewTextSize(
             R.id.mini_title,

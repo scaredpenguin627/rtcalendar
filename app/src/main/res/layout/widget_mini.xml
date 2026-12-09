@@ -116,6 +116,7 @@
             android:layout_weight="1"
             android:orientation="vertical">
                 <LinearLayout
+                    android:id="@+id/mini_row_0"
                     android:layout_width="match_parent"
                     android:layout_height="0dp"
                     android:layout_weight="1"
@@ -193,6 +194,7 @@
                         android:textSize="8.5sp" />
                 </LinearLayout>
                 <LinearLayout
+                    android:id="@+id/mini_row_1"
                     android:layout_width="match_parent"
                     android:layout_height="0dp"
                     android:layout_weight="1"
@@ -270,6 +272,7 @@
                         android:textSize="8.5sp" />
                 </LinearLayout>
                 <LinearLayout
+                    android:id="@+id/mini_row_2"
                     android:layout_width="match_parent"
                     android:layout_height="0dp"
                     android:layout_weight="1"
@@ -347,6 +350,7 @@
                         android:textSize="8.5sp" />
                 </LinearLayout>
                 <LinearLayout
+                    android:id="@+id/mini_row_3"
                     android:layout_width="match_parent"
                     android:layout_height="0dp"
                     android:layout_weight="1"
@@ -424,6 +428,7 @@
                         android:textSize="8.5sp" />
                 </LinearLayout>
                 <LinearLayout
+                    android:id="@+id/mini_row_4"
                     android:layout_width="match_parent"
                     android:layout_height="0dp"
                     android:layout_weight="1"
@@ -501,6 +506,7 @@
                         android:textSize="8.5sp" />
                 </LinearLayout>
                 <LinearLayout
+                    android:id="@+id/mini_row_5"
                     android:layout_width="match_parent"
                     android:layout_height="0dp"
                     android:layout_weight="1"

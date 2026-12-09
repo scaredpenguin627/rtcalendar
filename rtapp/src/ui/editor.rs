@@ -34,16 +34,14 @@ pub struct Editor {
     pub picker_month: Date,
     pub show_until_picker: bool,
     pub until_picker_month: Date,
-    pub confirm_delete: bool,
 }
 
-const REPEAT_KINDS: [(&str, &str); 6] = [
+const REPEAT_KINDS: [(&str, &str); 5] = [
     ("NONE", "不重复"),
     ("DAILY", "每天"),
     ("WEEKLY", "每周"),
     ("MONTHLY", "每月"),
     ("YEARLY", "每年"),
-    ("LUNAR_YEARLY", "农历生日"),
 ];
 
 const REMINDERS: [(Option<i32>, &str); 7] = [
@@ -88,8 +86,7 @@ impl Editor {
                 picker_month: date.first_of_month(),
                 show_until_picker: false,
                 until_picker_month: date.first_of_month(),
-                confirm_delete: false,
-            },
+                },
             None => Editor {
                 id: 0,
                 title: String::new(),
@@ -110,8 +107,7 @@ impl Editor {
                 picker_month: date.first_of_month(),
                 show_until_picker: false,
                 until_picker_month: date.first_of_month(),
-                confirm_delete: false,
-            },
+                    },
         }
     }
 
@@ -177,6 +173,10 @@ pub fn screen(app: &mut App, ui: &mut egui::Ui, p: &Palette) {
 
     let mut cancel = false;
     let mut save = false;
+    let mut request_delete = false;
+    // 黄历 of the picked date: App caches it, so this is a lookup after the
+    // first frame instead of a full lunar+almanac computation every frame.
+    let (date_info, _) = app.day_data(editor.date);
     let mut delete = false;
 
     // ---------------------------------------------------------- top bar
@@ -205,23 +205,6 @@ pub fn screen(app: &mut App, ui: &mut egui::Ui, p: &Palette) {
     } else {
         p.accent.linear_multiply(0.45)
     };
-    // Editing an existing event gets a delete affordance in the top bar, where
-    // it cannot be missed by scrolling.
-    if editor.id != 0 {
-        let delete_rect = egui::Rect::from_min_size(
-            egui::pos2(row.right() - button_size.x - 64.0, row.top()),
-            egui::vec2(64.0, 40.0),
-        );
-        if ui
-            .put(
-                delete_rect,
-                egui::Button::new(RichText::new("删除").size(15.0).color(p.weekend)).frame(false),
-            )
-            .clicked()
-        {
-            editor.confirm_delete = true;
-        }
-    }
     if ui
         .put(
             right_rect,
@@ -269,7 +252,7 @@ pub fn screen(app: &mut App, ui: &mut egui::Ui, p: &Palette) {
                         .size(16.0)
                         .color(p.text_primary),
                     );
-                    let info = rtcore::api::day_info(editor.date.year, editor.date.month, editor.date.day);
+                    let info = &date_info;
                     if info.ok {
                         ui.label(RichText::new(format!("农历{}", info.lunar.full)).size(12.0).color(p.text_tertiary));
                     }
@@ -487,8 +470,29 @@ pub fn screen(app: &mut App, ui: &mut egui::Ui, p: &Palette) {
             );
         });
 
+        if editor.id != 0 {
+            ui.add_space(4.0);
+            ui.vertical_centered(|ui| {
+                if ui
+                    .add(
+                        egui::Button::new(
+                            RichText::new("删除这条日程").size(14.0).color(p.weekend),
+                        )
+                        .frame(false),
+                    )
+                    .clicked()
+                {
+                    request_delete = true;
+                }
+            });
+        }
+
         ui.add_space(24.0);
     });
+
+    if request_delete {
+        app.ask_delete(editor.id, true);
+    }
 
     // ---------------------------------------------------- date pickers
     if editor.show_date_picker {
@@ -534,46 +538,6 @@ pub fn screen(app: &mut App, ui: &mut egui::Ui, p: &Palette) {
         }
     }
 
-    if editor.confirm_delete {
-        // Material-style dialog, like 1.x: title left, actions as text buttons.
-        let modal = egui::Modal::new(egui::Id::new("delete_event_modal")).show(ui.ctx(), |ui| {
-            ui.set_width(260.0);
-            ui.label(theme::strong("删除这条日程？", 18.0, p.text_primary));
-            ui.add_space(8.0);
-            ui.label(
-                RichText::new("删除后无法恢复。")
-                    .size(13.0)
-                    .color(p.text_secondary),
-            );
-            ui.add_space(16.0);
-            ui.with_layout(egui::Layout::right_to_left(egui::Align::Center), |ui| {
-                if ui
-                    .add(
-                        egui::Button::new(theme::strong("删除", 15.0, p.weekend))
-                            .frame(false),
-                    )
-                    .clicked()
-                {
-                    delete = true;
-                }
-                ui.add_space(10.0);
-                if ui
-                    .add(
-                        egui::Button::new(
-                            RichText::new("取消").size(15.0).color(p.text_secondary),
-                        )
-                        .frame(false),
-                    )
-                    .clicked()
-                {
-                    editor.confirm_delete = false;
-                }
-            });
-        });
-        if modal.should_close() {
-            editor.confirm_delete = false;
-        }
-    }
     // ------------------------------------------------------------- apply
     if cancel {
         app.editor = None;

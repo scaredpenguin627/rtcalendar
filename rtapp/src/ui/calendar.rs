@@ -65,12 +65,11 @@ fn header(app: &mut App, ui: &mut egui::Ui, p: &Palette) {
                         .size(17.0)
                         .color(p.text_secondary),
                 );
-                ui.label(
-                    RichText::new(format!("{}月", app.month.month))
-                        .size(40.0)
-                        .strong()
-                        .color(p.text_primary),
-                );
+                ui.label(theme::strong(
+                    format!("{}月", app.month.month),
+                    38.0,
+                    p.text_primary,
+                ));
             });
             if let Some(day) = &app.selected_day {
                 ui.label(
@@ -129,7 +128,6 @@ fn grid(app: &mut App, ui: &mut egui::Ui, p: &Palette) {
     let cell = width / 7.0;
     let cell_height = 54.0;
     let mut clicked: Option<Date> = None;
-    let settings = app.settings.clone();
     let today = app.today;
     let selected = app.selected;
 
@@ -151,15 +149,15 @@ fn grid(app: &mut App, ui: &mut egui::Ui, p: &Palette) {
             ui.spacing_mut().item_spacing.x = 0.0;
             for col in 0..7 {
                 let index = row * 7 + col;
-                let Some(cell_data) = app.cells.get(index).cloned() else {
+                let Some(cell_data) = app.cells.get(index) else {
                     continue;
                 };
                 cell_widget(
                     ui,
                     p,
-                    &cell_data,
+                    cell_data,
                     Vec2::new(cell, cell_height),
-                    &settings,
+                    &app.settings,
                     today,
                     selected,
                     &mut clicked,
@@ -312,7 +310,7 @@ fn selected_card(app: &mut App, ui: &mut egui::Ui, p: &Palette) {
     let date = app.selected;
     let mut open_sheet = false;
     let mut edit_event: Option<i64> = None;
-    let events = app.events_on(date);
+    let (_, events) = app.day_data(date);
     let info = app.selected_day.clone();
 
     theme::card(ui, p, |ui| {
@@ -422,10 +420,10 @@ fn day_sheet(app: &mut App, ui: &mut egui::Ui, p: &Palette, date: Date) {
     );
 
     let mut close = dim.clicked();
-    let info = rtcore::api::day_info(date.year, date.month, date.day);
-    let events = app.events_on(date);
+    let (info, events) = app.day_data(date);
     let days_away = date.to_epoch_day() - app.today.to_epoch_day();
     let mut edit_event: Option<i64> = None;
+    let mut pending_delete: Option<i64> = None;
     let mut add_event = false;
     let mut open_day = false;
 
@@ -524,12 +522,30 @@ fn day_sheet(app: &mut App, ui: &mut egui::Ui, p: &Palette, date: Date) {
                             });
                         })
                         .response;
+                    // 1.x puts a trash bin on the right of every event row.
+                    let trash_rect = egui::Rect::from_center_size(
+                        egui::pos2(row.rect.right() - 16.0, row.rect.center().y),
+                        Vec2::splat(32.0),
+                    );
                     if ui
                         .interact(row.rect, egui::Id::new(("sheet_event", event.id)), Sense::click())
                         .clicked()
                     {
                         edit_event = Some(event.id);
                     }
+                    let trash = ui.interact(
+                        trash_rect,
+                        egui::Id::new(("sheet_event_delete", event.id)),
+                        Sense::click(),
+                    );
+                    if trash.clicked() {
+                        pending_delete = Some(event.id);
+                    }
+                    draw_trash(
+                        ui.painter(),
+                        trash_rect,
+                        if trash.hovered() { p.weekend } else { p.text_tertiary },
+                    );
                 }
             }
 
@@ -596,6 +612,9 @@ fn day_sheet(app: &mut App, ui: &mut egui::Ui, p: &Palette, date: Date) {
         add_event = true;
     }
 
+    if let Some(id) = pending_delete {
+        app.ask_delete(id, false);
+    }
     if close {
         app.sheet_date = None;
     }
@@ -645,5 +664,37 @@ fn floating_add(app: &mut App, ui: &egui::Ui, p: &Palette) {
         let editor = crate::ui::editor::Editor::new(None, app.selected);
         app.editor = Some(editor);
         app.navigate(Route::Editor);
+    }
+}
+
+/// Minimal trash glyph, drawn by hand because the bundled font has no icon.
+fn draw_trash(painter: &egui::Painter, rect: egui::Rect, color: Color32) {
+    let c = rect.center();
+    let stroke = Stroke::new(1.5, color);
+    painter.line_segment(
+        [egui::pos2(c.x - 5.0, c.y - 5.0), egui::pos2(c.x + 5.0, c.y - 5.0)],
+        stroke,
+    );
+    painter.line_segment(
+        [egui::pos2(c.x - 2.0, c.y - 7.5), egui::pos2(c.x + 2.0, c.y - 7.5)],
+        stroke,
+    );
+    painter.rect_stroke(
+        egui::Rect::from_min_max(
+            egui::pos2(c.x - 4.5, c.y - 3.0),
+            egui::pos2(c.x + 4.5, c.y + 7.0),
+        ),
+        CornerRadius::same(2),
+        stroke,
+        egui::StrokeKind::Inside,
+    );
+    for dx in [-2.0f32, 0.0, 2.0] {
+        painter.line_segment(
+            [
+                egui::pos2(c.x + dx, c.y - 0.5),
+                egui::pos2(c.x + dx, c.y + 4.0),
+            ],
+            Stroke::new(1.2, color),
+        );
     }
 }

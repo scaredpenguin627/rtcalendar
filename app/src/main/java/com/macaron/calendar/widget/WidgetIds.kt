@@ -36,6 +36,12 @@ internal object WidgetIds {
         R.id.today_wd_4, R.id.today_wd_5, R.id.today_wd_6,
     )
 
+    /** Week containers of the compact grid, same trick as [monthRows]. */
+    val miniRows = intArrayOf(
+        R.id.mini_row_0, R.id.mini_row_1, R.id.mini_row_2,
+        R.id.mini_row_3, R.id.mini_row_4, R.id.mini_row_5,
+    )
+
     val miniDate = intArrayOf(R.id.mini_cell_00, R.id.mini_cell_01, R.id.mini_cell_02, R.id.mini_cell_03, R.id.mini_cell_04, R.id.mini_cell_05, R.id.mini_cell_06, R.id.mini_cell_07, R.id.mini_cell_08, R.id.mini_cell_09, R.id.mini_cell_10, R.id.mini_cell_11, R.id.mini_cell_12, R.id.mini_cell_13, R.id.mini_cell_14, R.id.mini_cell_15, R.id.mini_cell_16, R.id.mini_cell_17, R.id.mini_cell_18, R.id.mini_cell_19, R.id.mini_cell_20, R.id.mini_cell_21, R.id.mini_cell_22, R.id.mini_cell_23, R.id.mini_cell_24, R.id.mini_cell_25, R.id.mini_cell_26, R.id.mini_cell_27, R.id.mini_cell_28, R.id.mini_cell_29, R.id.mini_cell_30, R.id.mini_cell_31, R.id.mini_cell_32, R.id.mini_cell_33, R.id.mini_cell_34, R.id.mini_cell_35, R.id.mini_cell_36, R.id.mini_cell_37, R.id.mini_cell_38, R.id.mini_cell_39, R.id.mini_cell_40, R.id.mini_cell_41)
 
     val miniWeekday = intArrayOf(R.id.mini_wd_0, R.id.mini_wd_1, R.id.mini_wd_2, R.id.mini_wd_3, R.id.mini_wd_4, R.id.mini_wd_5, R.id.mini_wd_6)

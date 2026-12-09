@@ -27,6 +27,14 @@ pub struct Cell {
     pub has_events: bool,
 }
 
+/// An open "delete this event?" confirmation.
+#[derive(Clone)]
+pub struct DeleteTarget {
+    pub id: i64,
+    pub title: String,
+    pub from_editor: bool,
+}
+
 pub struct App {
     pub store: Store,
     pub settings: Settings,
@@ -47,7 +55,7 @@ pub struct App {
     pub sheet_date: Option<Date>,
     pub swipe_dx: f32,
     pub editor: Option<Editor>,
-    pub confirm_delete: Option<i64>,
+    pub pending_delete: Option<DeleteTarget>,
 
     pub toast: Option<(String, f64)>,
     pub engine_error: Option<String>,
@@ -58,6 +66,13 @@ pub struct App {
     pub remote_meta: Option<data::RemoteMeta>,
     pub last_remote_poll: f64,
     pub remote_mtime: Option<std::time::SystemTime>,
+    /// Widget state is rewritten at most once a second: writing three JSON
+    /// files and broadcasting a widget refresh on every tap made the UI stall.
+    pub widget_dirty: bool,
+    pub last_widget_write: f64,
+    /// Memoised 黄历 + events of one day, so a screen that stays open does not
+    /// recompute them on every frame.
+    pub day_cache: Option<(Date, DayInfo, Vec<Event>)>,
 }
 
 impl App {
@@ -69,6 +84,11 @@ impl App {
 
         let (holidays, holiday_source, holiday_count, holiday_imported) = load_holidays(&store);
         let remote_meta = store.remote_meta();
+        // Start from the file that is already there, otherwise the first poll
+        // sees a "new" file and announces an update on every launch.
+        let remote_mtime = std::fs::metadata(store.dir.join("remote-holidays.json"))
+            .and_then(|m| m.modified())
+            .ok();
 
         let today = Date::today();
         let mut app = App {
@@ -89,7 +109,7 @@ impl App {
             sheet_date: None,
             swipe_dx: 0.0,
             editor: None,
-            confirm_delete: None,
+            pending_delete: None,
             toast: None,
             engine_error: None,
             notifications_enabled: platform::notifications_enabled(),
@@ -98,7 +118,10 @@ impl App {
             last_style_mode: None,
             remote_meta,
             last_remote_poll: 0.0,
-            remote_mtime: None,
+            remote_mtime,
+            widget_dirty: false,
+            last_widget_write: 0.0,
+            day_cache: None,
         };
         app.rebuild_month();
         app.select_day(today);
@@ -127,16 +150,49 @@ impl App {
 
     pub fn save_settings(&mut self) {
         self.store.save_settings(&self.settings);
-        self.write_widget_state();
-        platform::refresh_widgets();
+        self.mark_widget_dirty();
     }
 
     pub fn save_events(&mut self) {
         self.store.save_events(&self.events);
+        self.day_cache = None;
         self.rebuild_month();
         self.reschedule_reminders();
+        self.mark_widget_dirty();
+    }
+
+    /// Ask for a widget-state rewrite; `logic()` flushes it at most once a second.
+    pub fn mark_widget_dirty(&mut self) {
+        self.widget_dirty = true;
+    }
+
+    fn flush_widget_state(&mut self) -> bool {
+        if !self.widget_dirty {
+            return false;
+        }
+        let now = now_seconds();
+        if now - self.last_widget_write < 1.0 {
+            return true;
+        }
+        self.widget_dirty = false;
+        self.last_widget_write = now;
         self.write_widget_state();
         platform::refresh_widgets();
+        false
+    }
+
+    /// 黄历 + events of one day, computed once per date and reused while the
+    /// screen stays on it.
+    pub fn day_data(&mut self, date: Date) -> (DayInfo, Vec<Event>) {
+        if let Some((cached_date, info, events)) = &self.day_cache {
+            if *cached_date == date {
+                return (info.clone(), events.clone());
+            }
+        }
+        let info = rtcore::api::day_info(date.year, date.month, date.day);
+        let events = self.events_on(date);
+        self.day_cache = Some((date, info.clone(), events.clone()));
+        (info, events)
     }
 
     /// Everything the Kotlin widget shim reads. `calendar.json` carries the
@@ -230,6 +286,29 @@ impl App {
         self.toast("已保存日程");
     }
 
+    /// Open the 1.x-style confirmation instead of deleting straight away.
+    pub fn ask_delete(&mut self, id: i64, from_editor: bool) {
+        if let Some(event) = self.events.iter().find(|event| event.id == id) {
+            self.pending_delete = Some(DeleteTarget {
+                id,
+                title: event.title.clone(),
+                from_editor,
+            });
+        }
+    }
+
+    /// Runs from the confirmation dialog, so the UI layer only calls this.
+    pub fn perform_delete(&mut self) {
+        let Some(target) = self.pending_delete.take() else {
+            return;
+        };
+        self.delete_event(target.id);
+        if target.from_editor {
+            self.editor = None;
+            self.back();
+        }
+    }
+
     pub fn delete_event(&mut self, id: i64) {
         self.events.retain(|e| e.id != id);
         self.save_events();
@@ -295,12 +374,26 @@ impl App {
             }
         }
 
+        // One expansion per event for the whole grid window; the old code
+        // expanded every event once per cell (42x the work on every tap).
+        let grid_start_epoch = grid_start.to_epoch_day();
+        let grid_end = grid_start_epoch + 41;
+        let mut event_days: std::collections::HashSet<i64> = std::collections::HashSet::new();
+        for event in &self.events {
+            for epoch in self.occurrences(event, grid_start_epoch, 42) {
+                if epoch > grid_end {
+                    break;
+                }
+                event_days.insert(epoch);
+            }
+        }
+
         for i in 0..42i64 {
             let date = grid_start.add_days(i);
             let epoch = date.to_epoch_day();
             let month_day = month_lookup.get(&epoch).cloned();
             let holiday = self.holidays.get(&epoch).cloned();
-            let has_events = self.events.iter().any(|e| self.occurs_on(e, epoch));
+            let has_events = event_days.contains(&epoch);
             cells.push(Cell {
                 date,
                 in_month: date.year == first.year && date.month == first.month,
@@ -327,10 +420,10 @@ impl App {
     }
 
     pub fn show_month(&mut self, month: Date) {
+        // Paging the app does not change what the widgets show: their window
+        // always covers today +/- 6 months, so no widget rewrite is queued.
         self.month = month.first_of_month();
         self.rebuild_month();
-        self.write_widget_state();
-        platform::refresh_widgets();
     }
 
     pub fn go_today(&mut self) {
@@ -399,9 +492,9 @@ impl App {
         self.holiday_count = count;
         self.holiday_imported = imported;
         self.remote_meta = self.store.remote_meta();
+        self.day_cache = None;
         self.rebuild_month();
-        self.write_widget_state();
-        platform::refresh_widgets();
+        self.mark_widget_dirty();
     }
 
     /// Kick off a background holiday refresh (Kotlin downloads + writes JSON).
@@ -443,8 +536,12 @@ impl App {
         if mtime != self.remote_mtime {
             self.remote_mtime = mtime;
             if mtime.is_some() {
+                let before = (self.holiday_count, self.holiday_source.clone());
                 self.reload_holidays();
-                self.toast("节假日已更新");
+                let after = (self.holiday_count, self.holiday_source.clone());
+                if after != before {
+                    self.toast("节假日已更新");
+                }
             }
         }
     }
@@ -525,6 +622,9 @@ impl eframe::App for App {
             self.last_remote_poll = now;
             self.poll_remote_holidays();
         }
+        if self.flush_widget_state() {
+            ctx.request_repaint_after(std::time::Duration::from_millis(300));
+        }
         if platform::take_back_request() {
             self.handle_back();
         }
@@ -590,6 +690,9 @@ impl eframe::App for App {
                     Route::Editor => crate::ui::editor::screen(self, ui, &palette),
                 }
             });
+
+        // The confirmation floats above every screen, nav bar included.
+        crate::ui::delete_dialog(self, ui, &palette);
     }
 }
 

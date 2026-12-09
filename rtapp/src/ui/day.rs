@@ -6,8 +6,7 @@ use crate::theme::{self, Palette};
 use eframe::egui::{self, RichText, Sense};
 
 pub fn screen(app: &mut App, ui: &mut egui::Ui, p: &Palette, date: Date) {
-    let info = rtcore::api::day_info(date.year, date.month, date.day);
-    let events = app.events_on(date);
+    let (info, events) = app.day_data(date);
     let holiday = app.holidays.get(&date.to_epoch_day()).cloned();
     let mut back = false;
     let mut add_event = false;

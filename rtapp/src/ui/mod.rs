@@ -239,3 +239,79 @@ pub fn date_picker(ui: &mut egui::Ui, p: &Palette, date: &mut Date, month: &mut 
     }
     changed
 }
+
+/// The 1.x delete confirmation: a Material dialog with the event title in
+/// 「」 and 取消 / 删除 at the bottom right.
+pub fn delete_dialog(app: &mut App, ui: &mut egui::Ui, p: &Palette) {
+    let Some(target) = app.pending_delete.clone() else {
+        return;
+    };
+    let screen = ui.max_rect();
+    let dim = ui.interact(screen, egui::Id::new("delete_scrim"), Sense::click());
+    ui.painter()
+        .rect_filled(screen, egui::CornerRadius::ZERO, egui::Color32::from_black_alpha(153));
+
+    let width = 280.0f32.min(screen.width() - 40.0);
+    let card = egui::Rect::from_center_size(
+        egui::pos2(screen.center().x, screen.center().y - 24.0),
+        egui::vec2(width, 196.0),
+    );
+    ui.painter()
+        .rect_filled(card, egui::CornerRadius::same(28), p.surface_alt);
+
+    let mut body = ui.new_child(
+        egui::UiBuilder::new()
+            .max_rect(card.shrink2(egui::vec2(24.0, 22.0)))
+            .layout(egui::Layout::top_down(egui::Align::Min)),
+    );
+    body.set_width(card.width() - 48.0);
+    body.label(
+        RichText::new("删除这条日程？")
+            .size(22.0)
+            .color(p.text_primary),
+    );
+    body.add_space(10.0);
+    body.label(
+        RichText::new(format!("「{}」删除后无法恢复。", target.title))
+            .size(14.0)
+            .color(p.text_secondary),
+    );
+
+    // Swallow clicks on the card itself, then the two text buttons on top.
+    let _ = ui.interact(card, egui::Id::new("delete_card"), Sense::click());
+    let button_y = card.bottom() - 46.0;
+    let delete_rect = egui::Rect::from_min_size(
+        egui::pos2(card.right() - 24.0 - 40.0, button_y),
+        egui::vec2(40.0, 30.0),
+    );
+    let cancel_rect = egui::Rect::from_min_size(
+        egui::pos2(delete_rect.left() - 12.0 - 40.0, button_y),
+        egui::vec2(40.0, 30.0),
+    );
+    if ui
+        .put(
+            delete_rect,
+            egui::Button::new(
+                RichText::new("删除")
+                    .size(15.0)
+                    .color(egui::Color32::from_rgb(0xE5, 0x48, 0x4D)),
+            )
+            .frame(false),
+        )
+        .clicked()
+    {
+        app.perform_delete();
+        return;
+    }
+    if ui
+        .put(
+            cancel_rect,
+            egui::Button::new(RichText::new("取消").size(15.0).color(p.accent))
+                .frame(false),
+        )
+        .clicked()
+        || dim.clicked()
+    {
+        app.pending_delete = None;
+    }
+}
