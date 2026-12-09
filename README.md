@@ -64,9 +64,13 @@
 |---|---|
 | ![编辑](docs/screenshots/editor-repeat.jpg) | ![设置](docs/screenshots/settings.jpg) |
 
-| 小组件（今日 4×2 + 迷你 2×2） | 4×4 月历（40% 不透明度） |
+| 小组件（今日 4×2 + 迷你 2×2） | 4×4 月历小组件 |
 |---|---|
-| ![小组件](docs/screenshots/widget-today-and-mini.jpg) | ![月历组件](docs/screenshots/widget-month-40pct.jpg) |
+| ![小组件](docs/screenshots/widget-today-and-mini.jpg) | ![月历组件](docs/screenshots/widget-month.jpg) |
+
+删除确认：编辑器顶栏「删除」→ 居中弹窗，删除后立即写盘并返回。
+
+![删除确认](docs/screenshots/delete-confirm.jpg)
 
 ## 验证状态
 
