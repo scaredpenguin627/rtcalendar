@@ -35,3 +35,7 @@ target/
 rtapp/target/
 core/target/
 
+
+Screenshot_*.png
+vid/
+
