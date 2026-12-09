@@ -19,7 +19,7 @@ pub fn screen(app: &mut App, ui: &mut egui::Ui, p: &Palette, date: Date) {
                 "{} · 农历{}{}",
                 date.weekday_label(),
                 info.lunar.full,
-                if date == app.today { " · 今天" } else { "" }
+                ""
             )
         } else {
             date.weekday_label().to_owned()
@@ -137,8 +137,9 @@ pub fn screen(app: &mut App, ui: &mut egui::Ui, p: &Palette, date: Date) {
                 ui.label(RichText::new("还没有安排").size(14.0).color(p.text_tertiary));
             } else {
                 for event in &events {
-                    let response = ui
+                    let row = ui
                         .scope(|ui| {
+                            ui.set_width(ui.available_width());
                             ui.horizontal(|ui| {
                                 ui.label(
                                     RichText::new(event.time_label())
@@ -149,7 +150,12 @@ pub fn screen(app: &mut App, ui: &mut egui::Ui, p: &Palette, date: Date) {
                             });
                         })
                         .response;
-                    if response.interact(Sense::click()).clicked() {
+                    let hit = ui.interact(
+                        row.rect,
+                        egui::Id::new(("day_event", event.id)),
+                        Sense::click(),
+                    );
+                    if hit.clicked() {
                         edit_event = Some(event.id);
                     }
                 }

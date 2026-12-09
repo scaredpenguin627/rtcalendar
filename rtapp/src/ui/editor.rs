@@ -4,7 +4,7 @@ use crate::app::App;
 use crate::civil::Date;
 use crate::data::{Event, RepeatRule};
 use crate::theme::{self, Palette};
-use eframe::egui::{self, RichText};
+use eframe::egui::{self, RichText, Sense};
 
 #[derive(Clone, Copy, PartialEq, Eq)]
 pub enum EndMode {
@@ -194,6 +194,23 @@ pub fn screen(app: &mut App, ui: &mut egui::Ui, p: &Palette) {
     } else {
         p.accent.linear_multiply(0.45)
     };
+    // Editing an existing event gets a delete affordance in the top bar, where
+    // it cannot be missed by scrolling.
+    if editor.id != 0 {
+        let delete_rect = egui::Rect::from_min_size(
+            egui::pos2(row.right() - button_size.x - 64.0, row.top()),
+            egui::vec2(64.0, 40.0),
+        );
+        if ui
+            .put(
+                delete_rect,
+                egui::Button::new(RichText::new("删除").size(15.0).color(p.weekend)).frame(false),
+            )
+            .clicked()
+        {
+            editor.confirm_delete = true;
+        }
+    }
     if ui
         .put(
             right_rect,
@@ -455,20 +472,6 @@ pub fn screen(app: &mut App, ui: &mut egui::Ui, p: &Palette) {
             );
         });
 
-        if editor.id != 0 {
-            ui.add_space(10.0);
-            ui.vertical_centered(|ui| {
-                if ui
-                    .add(
-                        egui::Button::new(RichText::new("删除这条日程").size(14.0).color(p.weekend))
-                            .frame(false),
-                    )
-                    .clicked()
-                {
-                    editor.confirm_delete = true;
-                }
-            });
-        }
         ui.add_space(24.0);
     });
 
@@ -517,32 +520,32 @@ pub fn screen(app: &mut App, ui: &mut egui::Ui, p: &Palette) {
     }
 
     if editor.confirm_delete {
-        let mut open = true;
-        egui::Window::new("删除这条日程？")
-            .collapsible(false)
-            .resizable(false)
-            .open(&mut open)
-            .show(ui.ctx(), |ui| {
-                ui.label(RichText::new("删除后无法恢复。").size(13.0).color(p.text_secondary));
-                ui.add_space(8.0);
-                ui.horizontal(|ui| {
-                    if ui
-                        .add(egui::Button::new(RichText::new("删除").color(p.weekend)))
-                        .clicked()
-                    {
-                        delete = true;
-                        editor.confirm_delete = false;
-                    }
-                    if ui.add(egui::Button::new("取消")).clicked() {
-                        editor.confirm_delete = false;
-                    }
-                });
+        let modal = egui::Modal::new(egui::Id::new("delete_event_modal")).show(ui.ctx(), |ui| {
+            ui.set_width(250.0);
+            ui.label(theme::strong("删除这条日程？", 17.0, p.text_primary));
+            ui.add_space(4.0);
+            ui.label(
+                RichText::new("删除后无法恢复")
+                    .size(12.5)
+                    .color(p.text_secondary),
+            );
+            ui.add_space(12.0);
+            ui.horizontal(|ui| {
+                if ui
+                    .add(egui::Button::new(theme::strong("删除", 15.0, p.weekend)))
+                    .clicked()
+                {
+                    delete = true;
+                }
+                if ui.add(egui::Button::new("取消")).clicked() {
+                    editor.confirm_delete = false;
+                }
             });
-        if !open {
+        });
+        if modal.should_close() {
             editor.confirm_delete = false;
         }
     }
-
     // ------------------------------------------------------------- apply
     if cancel {
         app.editor = None;

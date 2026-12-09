@@ -241,7 +241,12 @@ pub fn card<R>(ui: &mut Ui, p: &Palette, add: impl FnOnce(&mut Ui) -> R) -> R {
         .shadow(card_shadow(p))
         .inner_margin(Margin::symmetric(16, 14))
         .outer_margin(Margin::symmetric(0, 6))
-        .show(ui, add)
+        .show(ui, |ui| {
+            // Cards span the page: shrink-wrapping looks broken next to a
+            // full-width neighbour.
+            ui.set_width(ui.available_width());
+            add(ui)
+        })
         .inner
 }
 
@@ -253,7 +258,12 @@ pub fn card_tinted<R>(ui: &mut Ui, p: &Palette, fill: Color32, add: impl FnOnce(
         .shadow(card_shadow(p))
         .inner_margin(Margin::symmetric(16, 14))
         .outer_margin(Margin::symmetric(0, 6))
-        .show(ui, add)
+        .show(ui, |ui| {
+            // Cards span the page: shrink-wrapping looks broken next to a
+            // full-width neighbour.
+            ui.set_width(ui.available_width());
+            add(ui)
+        })
         .inner
 }
 

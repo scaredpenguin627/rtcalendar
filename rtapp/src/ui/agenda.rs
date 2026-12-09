@@ -99,7 +99,14 @@ pub fn screen(app: &mut App, ui: &mut egui::Ui, p: &Palette) {
                     });
                 })
                 .response;
-            if inner.interact(Sense::click()).clicked() {
+            if ui
+                .interact(
+                    inner.rect,
+                    egui::Id::new(("agenda_event", event.id)),
+                    Sense::click(),
+                )
+                .clicked()
+            {
                 edit_event = Some(event.id);
             }
         }

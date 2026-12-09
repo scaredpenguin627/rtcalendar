@@ -80,30 +80,24 @@ pub fn screen(app: &mut App, ui: &mut egui::Ui, p: &Palette) {
                     );
                 }
             });
-            ui.add_space(4.0);
-            ui.label(
-                RichText::new("纯黑模式会关闭像素发光，OLED 屏上最省电。")
-                    .size(12.0)
-                    .color(p.text_tertiary),
-            );
         });
 
         // -------------------------------------------------------- calendar
         theme::section_label(ui, p, "日历显示");
         theme::card(ui, p, |ui| {
-            if theme::switch_row(ui, p, "每周从周一开始", Some("国内习惯周一开头"), &mut app.settings.week_start_monday) {
+            if theme::switch_row(ui, p, "每周从周一开始", None, &mut app.settings.week_start_monday) {
                 changed = true;
             }
             theme::divider(ui, p);
-            if theme::switch_row(ui, p, "显示农历", Some("格子里的农历日期、节日与节气"), &mut app.settings.show_lunar) {
+            if theme::switch_row(ui, p, "显示农历", None, &mut app.settings.show_lunar) {
                 changed = true;
             }
             theme::divider(ui, p);
-            if theme::switch_row(ui, p, "显示休 / 班", Some("法定节假日与调休上班标记"), &mut app.settings.show_holiday) {
+            if theme::switch_row(ui, p, "显示休 / 班", None, &mut app.settings.show_holiday) {
                 changed = true;
             }
             theme::divider(ui, p);
-            if theme::switch_row(ui, p, "显示日程圆点", Some("有安排的日期下方显示小圆点"), &mut app.settings.show_dots) {
+            if theme::switch_row(ui, p, "显示日程圆点", None, &mut app.settings.show_dots) {
                 changed = true;
             }
         });
@@ -130,12 +124,6 @@ pub fn screen(app: &mut App, ui: &mut egui::Ui, p: &Palette) {
                     }
                 }
             });
-            ui.add_space(4.0);
-            ui.label(
-                RichText::new("调到 0% 只剩数字和文字，直接压在壁纸上也不挡图；改完立刻生效，不用重新添加小组件。")
-                    .size(12.0)
-                    .color(p.text_tertiary),
-            );
         });
 
         // -------------------------------------------------------- holidays
@@ -144,12 +132,13 @@ pub fn screen(app: &mut App, ui: &mut egui::Ui, p: &Palette) {
             ui.horizontal(|ui| {
                 ui.vertical(|ui| {
                     ui.label(
-                        RichText::new(if app.holiday_imported { "已导入数据" } else { "内置数据" })
+                        RichText::new(if app.holiday_imported { "已导入" } else { "节假日" })
                             .size(16.0)
                             .color(p.text_primary),
                     );
+                    let range = app.holiday_years().unwrap_or(2020..=2027);
                     ui.label(
-                        RichText::new(format!("{} · 共 {} 天", app.holiday_source, app.holiday_count))
+                        RichText::new(format!("{}–{} · {} 天", range.start(), range.end(), app.holiday_count))
                             .size(12.0)
                             .color(p.text_tertiary),
                     );
@@ -166,15 +155,31 @@ pub fn screen(app: &mut App, ui: &mut egui::Ui, p: &Palette) {
             });
             theme::divider(ui, p);
             ui.add_space(6.0);
+            let mut auto_update = app.settings.auto_update_holidays;
+            if theme::switch_row(ui, p, "每月自动更新", None, &mut auto_update) {
+                app.set_auto_update(auto_update);
+                changed = true;
+            }
             ui.horizontal(|ui| {
-                ui.vertical(|ui| {
-                    ui.label(RichText::new("从文件导入").size(16.0).color(p.text_primary));
-                    ui.label(
-                        RichText::new("支持 JSON / TXT，导入后覆盖内置数据")
-                            .size(12.0)
-                            .color(p.text_tertiary),
-                    );
+                let last = app
+                    .remote_meta
+                    .as_ref()
+                    .map(|meta| format!("上次更新 {}", short_date(meta.last_update)))
+                    .unwrap_or_else(|| "尚未更新".to_owned());
+                ui.label(RichText::new(last).size(12.0).color(p.text_tertiary));
+                ui.with_layout(egui::Layout::right_to_left(egui::Align::Center), |ui| {
+                    if ui
+                        .add(egui::Button::new(RichText::new("立即更新").size(12.5).color(p.accent)).frame(false))
+                        .clicked()
+                    {
+                        app.maybe_update_holidays(true);
+                    }
                 });
+            });
+            theme::divider(ui, p);
+            ui.add_space(6.0);
+            ui.horizontal(|ui| {
+                ui.label(RichText::new("从文件导入").size(16.0).color(p.text_primary));
                 ui.with_layout(egui::Layout::right_to_left(egui::Align::Center), |ui| {
                     if ui
                         .add(egui::Button::new(RichText::new("选择文件").size(13.0).color(p.accent)).frame(false))
@@ -185,18 +190,6 @@ pub fn screen(app: &mut App, ui: &mut egui::Ui, p: &Palette) {
                     }
                 });
             });
-            ui.add_space(6.0);
-            ui.label(
-                RichText::new("格式：每行一条「日期 名称 休/班」，也认 JSON 数组。")
-                    .size(11.5)
-                    .color(p.text_tertiary),
-            );
-            ui.label(
-                RichText::new("2027-01-01 元旦 休\n2027-02-06 春节 班\n{\"entries\":[{\"date\":\"2027-01-01\",\"name\":\"元旦\",\"off\":true}]}")
-                    .size(11.0)
-                    .color(p.text_tertiary)
-                    .monospace(),
-            );
         });
 
         // ------------------------------------------------------ reminders
@@ -207,16 +200,7 @@ pub fn screen(app: &mut App, ui: &mut egui::Ui, p: &Palette) {
         app.exact_alarm_allowed = exact;
         theme::card(ui, p, |ui| {
             ui.horizontal(|ui| {
-                ui.vertical(|ui| {
-                    ui.label(RichText::new("通知权限").size(16.0).color(p.text_primary));
-                    if !notifications {
-                        ui.label(
-                            RichText::new("未开启，点这里去系统里打开")
-                                .size(12.0)
-                                .color(p.weekend),
-                        );
-                    }
-                });
+                ui.label(RichText::new("通知").size(16.0).color(p.text_primary));
                 ui.with_layout(egui::Layout::right_to_left(egui::Align::Center), |ui| {
                     if !notifications
                         && ui
@@ -229,16 +213,7 @@ pub fn screen(app: &mut App, ui: &mut egui::Ui, p: &Palette) {
             });
             theme::divider(ui, p);
             ui.horizontal(|ui| {
-                ui.vertical(|ui| {
-                    ui.label(RichText::new("精确闹钟").size(16.0).color(p.text_primary));
-                    if !exact {
-                        ui.label(
-                            RichText::new("未开启，到点可能晚几分钟")
-                                .size(12.0)
-                                .color(p.work),
-                        );
-                    }
-                });
+                ui.label(RichText::new("闹钟").size(16.0).color(p.text_primary));
                 ui.with_layout(egui::Layout::right_to_left(egui::Align::Center), |ui| {
                     if !exact
                         && ui
@@ -249,12 +224,6 @@ pub fn screen(app: &mut App, ui: &mut egui::Ui, p: &Palette) {
                     }
                 });
             });
-            ui.add_space(4.0);
-            ui.label(
-                RichText::new("提醒只在设定的那一刻唤醒手机，平时完全静默。")
-                    .size(11.5)
-                    .color(p.text_tertiary),
-            );
         });
 
         // ----------------------------------------------------------- about
@@ -262,22 +231,10 @@ pub fn screen(app: &mut App, ui: &mut egui::Ui, p: &Palette) {
         theme::card(ui, p, |ui| {
             ui.label(theme::strong("软糖日历", 16.0, p.text_primary));
             ui.label(
-                RichText::new(format!("v{} · 无广告 · 不联网", env!("CARGO_PKG_VERSION")))
+                RichText::new(format!("v{} · 无广告 · MIT", env!("CARGO_PKG_VERSION")))
                     .size(12.0)
                     .color(p.text_tertiary),
             );
-            ui.add_space(6.0);
-            for line in [
-                "· Rust 日历内核：农历、节气、黄历离线计算",
-                "· 农历与节气覆盖 1900–2100 年",
-                "· 没有联网权限，没有常驻服务",
-            ] {
-                ui.label(RichText::new(line).size(12.0).color(p.text_secondary));
-            }
-            theme::divider(ui, p);
-            ui.vertical_centered(|ui| {
-                ui.label(RichText::new("开源项目 · MIT").size(11.0).color(p.text_tertiary));
-            });
         });
 
         ui.add_space(24.0);
@@ -287,4 +244,10 @@ pub fn screen(app: &mut App, ui: &mut egui::Ui, p: &Palette) {
         app.save_settings();
         app.rebuild_month();
     }
+}
+
+fn short_date(epoch_seconds: i64) -> String {
+    let ms = epoch_seconds * 1000 + crate::platform::utc_offset_ms();
+    let date = crate::civil::Date::from_epoch_day(ms.div_euclid(crate::civil::DAY_MS));
+    format!("{}月{}日", date.month, date.day)
 }

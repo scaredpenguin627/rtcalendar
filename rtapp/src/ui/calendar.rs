@@ -115,6 +115,8 @@ fn grid(app: &mut App, ui: &mut egui::Ui, p: &Palette) {
 
     if let Some(date) = clicked {
         app.select_day(date);
+        // Tapping a day opens that day, like 1.x did.
+        app.navigate(Route::Day(date));
     }
 }
 
@@ -158,7 +160,7 @@ fn cell_widget(
     } else if is_selected {
         p.accent_deep
     } else if !cell.in_month {
-        p.text_tertiary
+        p.text_tertiary.gamma_multiply(0.72)
     } else if weekend {
         p.weekend
     } else {
@@ -169,7 +171,7 @@ fn cell_widget(
         egui::pos2(rect.center().x, rect.top() + 17.0),
         egui::Align2::CENTER_CENTER,
         cell.date.day.to_string(),
-        theme::bold(19.0),
+        theme::bold(if cell.in_month { 19.0 } else { 15.0 }),
         number_color,
     );
 
@@ -198,10 +200,10 @@ fn cell_widget(
 
     // Secondary line: festival > solar term > lunar day. Neighbouring months
     // keep their line too, dimmed, so a month boundary still reads as a date.
-    if settings.show_lunar {
+    if settings.show_lunar && cell.in_month {
         if let Some(day) = &cell.month_day {
             let (text, color, emphasised) = if let Some(festival) = day.festivals.first() {
-                (festival.clone(), p.accent_deep, true)
+                (festival.clone(), p.blue_text, true)
             } else if let Some(term) = &day.solar_term {
                 (term.clone(), p.lavender_text, true)
             } else {
@@ -233,7 +235,7 @@ fn cell_widget(
         }
     }
 
-    if settings.show_dots && cell.has_events {
+    if settings.show_dots && cell.has_events && cell.in_month {
         painter.circle_filled(
             egui::pos2(rect.center().x, rect.bottom() - 7.0),
             2.4,
@@ -274,9 +276,6 @@ fn selected_card(app: &mut App, ui: &mut egui::Ui, p: &Palette) {
         let mut line = String::new();
         if let Some(info) = &info {
             line.push_str(&format!("农历{}", info.lunar.full));
-            if date == app.today {
-                line.push_str(" · 今天");
-            }
             if let Some(term) = &info.solar_term {
                 line.push_str(&format!(" · {term}"));
             }
@@ -294,8 +293,9 @@ fn selected_card(app: &mut App, ui: &mut egui::Ui, p: &Palette) {
         } else {
             for event in events.iter().take(3) {
                 let (bar, _) = theme::event_tint(p, event.id);
-                let response = ui
+                let row = ui
                     .scope(|ui| {
+                        ui.set_width(ui.available_width());
                         ui.horizontal(|ui| {
                             let (dot, _) = ui.allocate_exact_size(Vec2::new(4.0, 28.0), Sense::hover());
                             ui.painter().rect_filled(dot, CornerRadius::same(2), bar);
@@ -311,7 +311,14 @@ fn selected_card(app: &mut App, ui: &mut egui::Ui, p: &Palette) {
                         });
                     })
                     .response;
-                if response.interact(Sense::click()).clicked() {
+                if ui
+                    .interact(
+                        row.rect,
+                        egui::Id::new(("card_event", event.id)),
+                        Sense::click(),
+                    )
+                    .clicked()
+                {
                     edit_event = Some(event.id);
                 }
             }

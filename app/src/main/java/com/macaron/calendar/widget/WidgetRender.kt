@@ -160,7 +160,7 @@ internal object WidgetRender {
                 views.setTextColor(
                     lunarId,
                     if (info?.special == true) {
-                        WidgetPalette.ACCENT_DEEP
+                        WidgetPalette.BLUE_TEXT
                     } else {
                         WidgetPalette.TEXT_SECONDARY
                     },

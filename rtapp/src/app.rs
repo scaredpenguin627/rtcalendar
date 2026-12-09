@@ -53,6 +53,9 @@ pub struct App {
     pub exact_alarm_allowed: bool,
     pub picker_pending: bool,
     pub last_style_mode: Option<Mode>,
+    pub remote_meta: Option<data::RemoteMeta>,
+    pub last_remote_poll: f64,
+    pub remote_mtime: Option<std::time::SystemTime>,
 }
 
 impl App {
@@ -63,6 +66,7 @@ impl App {
         let events = store.load_events();
 
         let (holidays, holiday_source, holiday_count, holiday_imported) = load_holidays(&store);
+        let remote_meta = store.remote_meta();
 
         let today = Date::today();
         let mut app = App {
@@ -88,12 +92,17 @@ impl App {
             exact_alarm_allowed: platform::exact_alarm_allowed(),
             picker_pending: false,
             last_style_mode: None,
+            remote_meta,
+            last_remote_poll: 0.0,
+            remote_mtime: None,
         };
         app.rebuild_month();
         app.select_day(today);
         app.reschedule_reminders();
         app.write_widget_state();
         platform::refresh_widgets();
+        // Best effort: refresh the holiday calendar when it is a month old.
+        platform::maybe_update_holidays(false);
         app
     }
 
@@ -137,8 +146,22 @@ impl App {
         let mut window_start = i64::MAX;
         let mut window_end = i64::MIN;
 
+        // Always cover a wide window around *today* (the widgets show the
+        // current month even when the user browses far away in the app), plus
+        // whatever month the app itself is showing.
+        let mut month_keys: Vec<(i32, u32)> = Vec::new();
+        for offset in -6..=6 {
+            let month = self.today.first_of_month().add_months(offset);
+            month_keys.push((month.year, month.month));
+        }
         for offset in -2..=2 {
             let month = self.month.first_of_month().add_months(offset);
+            if !month_keys.contains(&(month.year, month.month)) {
+                month_keys.push((month.year, month.month));
+            }
+        }
+        for (year, month_number) in month_keys {
+            let month = Date::new(year, month_number, 1);
             let days = rtcore::api::month_days(month.year, month.month);
             if let Some(first) = days.first() {
                 window_start = window_start.min(first.epoch_day);
@@ -367,9 +390,52 @@ impl App {
         self.holiday_source = source;
         self.holiday_count = count;
         self.holiday_imported = imported;
+        self.remote_meta = self.store.remote_meta();
         self.rebuild_month();
         self.write_widget_state();
         platform::refresh_widgets();
+    }
+
+    /// Kick off a background holiday refresh (Kotlin downloads + writes JSON).
+    pub fn holiday_years(&self) -> Option<std::ops::RangeInclusive<i32>> {
+        let mut min = i32::MAX;
+        let mut max = i32::MIN;
+        for epoch in self.holidays.keys() {
+            let year = Date::from_epoch_day(*epoch).year;
+            min = min.min(year);
+            max = max.max(year);
+        }
+        if min <= max { Some(min..=max) } else { None }
+    }
+
+    pub fn maybe_update_holidays(&mut self, force: bool) {
+        platform::maybe_update_holidays(force);
+        self.last_remote_poll = 0.0;
+        if force {
+            self.toast("正在更新节假日…");
+        }
+    }
+
+    pub fn set_auto_update(&mut self, on: bool) {
+        self.settings.auto_update_holidays = on;
+        self.save_settings();
+        if on {
+            self.maybe_update_holidays(true);
+        }
+    }
+
+    /// The Kotlin downloader writes `remote-holidays.json`; pick it up within a
+    /// few seconds without restarting the app.
+    fn poll_remote_holidays(&mut self) {
+        let path = self.store.dir.join("remote-holidays.json");
+        let mtime = std::fs::metadata(&path).and_then(|m| m.modified()).ok();
+        if mtime != self.remote_mtime {
+            self.remote_mtime = mtime;
+            if mtime.is_some() {
+                self.reload_holidays();
+                self.toast("节假日已更新");
+            }
+        }
     }
 
     pub fn import_holidays(&mut self, name: &str, text: &str) {
@@ -443,6 +509,11 @@ impl eframe::App for App {
     /// Non-UI work (file pickups, style setup, timers) — eframe calls this once
     /// per frame even when the window is hidden.
     fn logic(&mut self, ctx: &egui::Context, _frame: &mut eframe::Frame) {
+        let now = now_seconds();
+        if now - self.last_remote_poll > 5.0 {
+            self.last_remote_poll = now;
+            self.poll_remote_holidays();
+        }
         if platform::take_back_request() {
             self.handle_back();
         }
@@ -523,12 +594,13 @@ fn load_holidays(store: &Store) -> (HashMap<i64, HolidayEntry>, String, usize, b
         (map, source, count, true)
     } else {
         let bundled = data::bundled_holidays();
-        let map = data::holiday_map(&bundled);
+        let merged = data::merge_holidays(&bundled, store.load_remote_holidays().as_ref());
+        let map = data::holiday_map(&merged);
         let count = map.len();
-        let source = if bundled.source.is_empty() {
-            "内置数据".to_owned()
+        let source = if merged.source.is_empty() {
+            "内置".to_owned()
         } else {
-            bundled.source
+            merged.source
         };
         (map, source, count, false)
     }

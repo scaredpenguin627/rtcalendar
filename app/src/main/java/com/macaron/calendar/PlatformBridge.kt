@@ -81,6 +81,12 @@ object PlatformBridge {
     @JvmStatic
     fun filesDir(): String = context()?.filesDir?.absolutePath.orEmpty()
 
+    /** Ask for a holiday refresh; runs on a background thread (no-op when offline). */
+    @JvmStatic
+    fun maybeUpdateHolidays(force: Boolean) {
+        context()?.let { HolidayUpdater.maybeUpdate(it, force) }
+    }
+
     @JvmStatic
     fun refreshWidgets() {
         context()?.let { WidgetRefresh.refreshAll(it) }

@@ -216,6 +216,9 @@ pub struct Settings {
     pub widget_alpha: i32,
     #[serde(rename = "themeMode", default = "system_mode")]
     pub theme_mode: String,
+    /// Keep the holiday calendar fresh from ChinaCalendar once a month.
+    #[serde(rename = "autoUpdateHolidays", default = "yes")]
+    pub auto_update_holidays: bool,
 }
 
 fn yes() -> bool {
@@ -241,6 +244,7 @@ impl Default for Settings {
             widget_style: "MACARON".to_owned(),
             widget_alpha: 100,
             theme_mode: "SYSTEM".to_owned(),
+            auto_update_holidays: true,
         }
     }
 }
@@ -325,6 +329,15 @@ impl Store {
         self.read::<HolidayFile>("holidays.json")
     }
 
+    /// Downloaded by the Kotlin side (ChinaCalendar); replaces bundled years.
+    pub fn load_remote_holidays(&self) -> Option<HolidayFile> {
+        self.read::<HolidayFile>("remote-holidays.json")
+    }
+
+    pub fn remote_meta(&self) -> Option<RemoteMeta> {
+        self.read::<RemoteMeta>("remote-meta.json")
+    }
+
     pub fn save_imported_holidays(&self, file: &HolidayFile) {
         self.write("holidays.json", file);
     }
@@ -357,5 +370,54 @@ pub fn parse_iso_date(value: &str) -> Option<Date> {
         Some(Date::new(y, m, d))
     } else {
         None
+    }
+}
+
+#[derive(Serialize, Deserialize, Clone, Debug, Default)]
+pub struct RemoteMeta {
+    #[serde(rename = "lastUpdate", default)]
+    pub last_update: i64,
+    #[serde(default)]
+    pub count: usize,
+    #[serde(default)]
+    pub url: String,
+}
+
+/// Bundled data with the downloaded years layered on top (remote wins).
+pub fn merge_holidays(bundled: &HolidayFile, remote: Option<&HolidayFile>) -> HolidayFile {
+    let Some(remote) = remote else {
+        return bundled.clone();
+    };
+    if remote.entries.is_empty() {
+        return bundled.clone();
+    }
+    let remote_years: std::collections::HashSet<&str> = remote
+        .entries
+        .iter()
+        .filter_map(|entry| entry.date.get(0..4))
+        .collect();
+    let mut entries: Vec<HolidayEntry> = bundled
+        .entries
+        .iter()
+        .filter(|entry| {
+            entry
+                .date
+                .get(0..4)
+                .map(|year| !remote_years.contains(year))
+                .unwrap_or(true)
+        })
+        .cloned()
+        .collect();
+    entries.extend(remote.entries.iter().cloned());
+    entries.sort_by(|a, b| a.date.cmp(&b.date));
+    entries.dedup_by(|a, b| a.date == b.date);
+    HolidayFile {
+        schema: 2,
+        source: if remote.source.is_empty() {
+            "ChinaCalendar".to_owned()
+        } else {
+            remote.source.clone()
+        },
+        entries,
     }
 }

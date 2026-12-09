@@ -19,6 +19,9 @@ internal object WidgetPalette {
     /** `accentDeep` #C2456F */
     val ACCENT_DEEP = 0xFFC2456F.toInt()
 
+    /** lueText #3F7FC0 — festivals, so they never read as a weekend. */
+    val BLUE_TEXT = 0xFF3F7FC0.toInt()
+
     /** `weekend` #E8707E */
     val WEEKEND = 0xFFE8707E.toInt()
 

@@ -282,6 +282,19 @@ mod imp {
         call_static("refreshWidgets", "()V", &[]);
     }
 
+    /// Starts a background holiday refresh in Kotlin (forced or once a month).
+    pub fn maybe_update_holidays(force: bool) {
+        with_bridge(|env, class| {
+            env.call_static_method(
+                class,
+                "maybeUpdateHolidays",
+                "(Z)V",
+                &[JValue::Bool(force as u8)],
+            )?;
+            Ok(())
+        });
+    }
+
     pub fn toast(message: &str) {
         with_bridge(|env, class| {
             let text = env.new_string(message)?;
@@ -416,6 +429,7 @@ mod imp {
         (0.0, 0.0)
     }
     pub fn refresh_widgets() {}
+    pub fn maybe_update_holidays(_force: bool) {}
     pub fn toast(message: &str) {
         println!("[toast] {message}");
     }

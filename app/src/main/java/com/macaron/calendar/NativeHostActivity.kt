@@ -27,21 +27,47 @@ open class NativeHostActivity : NativeActivity() {
         PlatformBridge.attachActivity(this)
         super.onCreate(savedInstanceState)
         runCatching { ReminderScheduler.ensureChannel(this) }
-        requestNotificationPermissionIfNeeded()
+        requestRuntimePermissionsIfNeeded()
+        registerPredictiveBack()
     }
 
     /**
-     * Android 13+ keeps notifications off until the app asks. The UI is Rust,
-     * so the request has to happen here or reminders would never show.
+     * Android 15+ sends back through `OnBackInvokedDispatcher` by default, which
+     * never reaches `onBackPressed()`. Without this the day/editor screens would
+     * close the whole app instead of going one level up.
      */
-    private fun requestNotificationPermissionIfNeeded() {
+    private fun registerPredictiveBack() {
         if (android.os.Build.VERSION.SDK_INT < android.os.Build.VERSION_CODES.TIRAMISU) return
-        val granted = checkSelfPermission(android.Manifest.permission.POST_NOTIFICATIONS) ==
-            android.content.pm.PackageManager.PERMISSION_GRANTED
-        if (!granted) {
-            runCatching {
-                requestPermissions(arrayOf(android.Manifest.permission.POST_NOTIFICATIONS), 2001)
+        runCatching {
+            onBackInvokedDispatcher.registerOnBackInvokedCallback(
+                android.window.OnBackInvokedDispatcher.PRIORITY_DEFAULT,
+            ) {
+                val handled = runCatching { NativeBack.onBack() }.getOrDefault(false)
+                if (!handled) finish()
             }
+        }
+    }
+
+    /**
+     * Android 13+ keeps notifications off until the app asks, and Android 17
+     * makes INTERNET a user-sensitive permission too (the monthly holiday
+     * refresh needs it). The UI is Rust, so the request happens here.
+     */
+    private fun requestRuntimePermissionsIfNeeded() {
+        val wanted = mutableListOf<String>()
+        if (android.os.Build.VERSION.SDK_INT >= android.os.Build.VERSION_CODES.TIRAMISU &&
+            checkSelfPermission(android.Manifest.permission.POST_NOTIFICATIONS) !=
+            android.content.pm.PackageManager.PERMISSION_GRANTED
+        ) {
+            wanted.add(android.Manifest.permission.POST_NOTIFICATIONS)
+        }
+        if (checkSelfPermission(android.Manifest.permission.INTERNET) !=
+            android.content.pm.PackageManager.PERMISSION_GRANTED
+        ) {
+            wanted.add(android.Manifest.permission.INTERNET)
+        }
+        if (wanted.isNotEmpty()) {
+            runCatching { requestPermissions(wanted.toTypedArray(), 2001) }
         }
     }
 
