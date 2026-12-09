@@ -410,9 +410,12 @@ impl App {
             };
             // Look from yesterday so a reminder later today is still armed.
             for epoch in self.occurrences(event, today - 1, 10) {
+                // `epoch` is a local civil date, so the UTC instant is the
+                // local midnight minus the timezone offset.
                 let trigger_ms = epoch * DAY_MS
                     + (if event.all_day { 9 * 60 } else { event.start_minute as i64 }) * 60_000
-                    - reminder as i64 * 60_000;
+                    - reminder as i64 * 60_000
+                    - platform::utc_offset_ms();
                 if trigger_ms > now_ms {
                     platform::schedule_reminder(
                         event.id,

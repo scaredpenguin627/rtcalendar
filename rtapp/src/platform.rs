@@ -163,6 +163,33 @@ mod imp {
         })
     }
 
+    /// Local UTC offset in milliseconds, from the JVM's default timezone.
+    /// Cached: used for civil-date <-> instant conversion (reminders).
+    pub fn utc_offset_ms() -> i64 {
+        static CACHE: OnceLock<i64> = OnceLock::new();
+        *CACHE.get_or_init(|| {
+            with_env(|env| {
+                let tz = env
+                    .call_static_method(
+                        "java/util/TimeZone",
+                        "getDefault",
+                        "()Ljava/util/TimeZone;",
+                        &[],
+                    )?
+                    .l()?;
+                let now = std::time::SystemTime::now()
+                    .duration_since(std::time::UNIX_EPOCH)
+                    .map(|d| d.as_millis() as i64)
+                    .unwrap_or(0);
+                let offset = env
+                    .call_method(&tz, "getOffset", "(J)I", &[JValue::Long(now)])?
+                    .i()?;
+                Ok(offset as i64)
+            })
+            .unwrap_or(0)
+        })
+    }
+
     pub fn files_dir() -> std::path::PathBuf {
         APP.get()
             .and_then(|app| app.internal_data_path())
@@ -374,6 +401,11 @@ mod imp {
         let dir = std::env::temp_dir().join("rtcalendar-host");
         let _ = std::fs::create_dir_all(&dir);
         dir
+    }
+
+    pub fn utc_offset_ms() -> i64 {
+        // The host has no JVM; UTC is fine for screenshots/tests.
+        0
     }
 
     pub fn system_dark() -> bool {

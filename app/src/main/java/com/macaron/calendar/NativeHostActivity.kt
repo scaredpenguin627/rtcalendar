@@ -27,6 +27,22 @@ open class NativeHostActivity : NativeActivity() {
         PlatformBridge.attachActivity(this)
         super.onCreate(savedInstanceState)
         runCatching { ReminderScheduler.ensureChannel(this) }
+        requestNotificationPermissionIfNeeded()
+    }
+
+    /**
+     * Android 13+ keeps notifications off until the app asks. The UI is Rust,
+     * so the request has to happen here or reminders would never show.
+     */
+    private fun requestNotificationPermissionIfNeeded() {
+        if (android.os.Build.VERSION.SDK_INT < android.os.Build.VERSION_CODES.TIRAMISU) return
+        val granted = checkSelfPermission(android.Manifest.permission.POST_NOTIFICATIONS) ==
+            android.content.pm.PackageManager.PERMISSION_GRANTED
+        if (!granted) {
+            runCatching {
+                requestPermissions(arrayOf(android.Manifest.permission.POST_NOTIFICATIONS), 2001)
+            }
+        }
     }
 
     override fun onResume() {
