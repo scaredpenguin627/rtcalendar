@@ -10,8 +10,8 @@ internal object WidgetPalette {
     /** `textPrimary` #2E2A28 */
     val TEXT_PRIMARY = 0xFF2E2A28.toInt()
 
-    /** `textSecondary` #8B8179 */
-    val TEXT_SECONDARY = 0xFF8B8179.toInt()
+    /** `textSecondary` #6B625A — darkened so it survives a translucent widget over a busy wallpaper */
+    val TEXT_SECONDARY = 0xFF6B625A.toInt()
 
     /** `accent` #E85C86 */
     val ACCENT = 0xFFE85C86.toInt()

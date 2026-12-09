@@ -6,7 +6,7 @@
     android:layout_width="match_parent"
     android:layout_height="match_parent">
 
-    <View
+    <ImageView
         android:id="@+id/widget_bg"
         android:layout_width="match_parent"
         android:layout_height="match_parent"
@@ -221,7 +221,7 @@
                         android:textColor="#FF9C9289"
                         android:textSize="7.5sp" />
 
-                    <View
+                    <ImageView
                         android:id="@+id/dot_00"
                         android:layout_width="2dp"
                         android:layout_height="2dp"
@@ -281,7 +281,7 @@
                         android:textColor="#FF9C9289"
                         android:textSize="7.5sp" />
 
-                    <View
+                    <ImageView
                         android:id="@+id/dot_01"
                         android:layout_width="2dp"
                         android:layout_height="2dp"
@@ -341,7 +341,7 @@
                         android:textColor="#FF9C9289"
                         android:textSize="7.5sp" />
 
-                    <View
+                    <ImageView
                         android:id="@+id/dot_02"
                         android:layout_width="2dp"
                         android:layout_height="2dp"
@@ -401,7 +401,7 @@
                         android:textColor="#FF9C9289"
                         android:textSize="7.5sp" />
 
-                    <View
+                    <ImageView
                         android:id="@+id/dot_03"
                         android:layout_width="2dp"
                         android:layout_height="2dp"
@@ -461,7 +461,7 @@
                         android:textColor="#FF9C9289"
                         android:textSize="7.5sp" />
 
-                    <View
+                    <ImageView
                         android:id="@+id/dot_04"
                         android:layout_width="2dp"
                         android:layout_height="2dp"
@@ -521,7 +521,7 @@
                         android:textColor="#FF9C9289"
                         android:textSize="7.5sp" />
 
-                    <View
+                    <ImageView
                         android:id="@+id/dot_05"
                         android:layout_width="2dp"
                         android:layout_height="2dp"
@@ -581,7 +581,7 @@
                         android:textColor="#FF9C9289"
                         android:textSize="7.5sp" />
 
-                    <View
+                    <ImageView
                         android:id="@+id/dot_06"
                         android:layout_width="2dp"
                         android:layout_height="2dp"
@@ -648,7 +648,7 @@
                         android:textColor="#FF9C9289"
                         android:textSize="7.5sp" />
 
-                    <View
+                    <ImageView
                         android:id="@+id/dot_07"
                         android:layout_width="2dp"
                         android:layout_height="2dp"
@@ -708,7 +708,7 @@
                         android:textColor="#FF9C9289"
                         android:textSize="7.5sp" />
 
-                    <View
+                    <ImageView
                         android:id="@+id/dot_08"
                         android:layout_width="2dp"
                         android:layout_height="2dp"
@@ -768,7 +768,7 @@
                         android:textColor="#FF9C9289"
                         android:textSize="7.5sp" />
 
-                    <View
+                    <ImageView
                         android:id="@+id/dot_09"
                         android:layout_width="2dp"
                         android:layout_height="2dp"
@@ -828,7 +828,7 @@
                         android:textColor="#FF9C9289"
                         android:textSize="7.5sp" />
 
-                    <View
+                    <ImageView
                         android:id="@+id/dot_10"
                         android:layout_width="2dp"
                         android:layout_height="2dp"
@@ -888,7 +888,7 @@
                         android:textColor="#FF9C9289"
                         android:textSize="7.5sp" />
 
-                    <View
+                    <ImageView
                         android:id="@+id/dot_11"
                         android:layout_width="2dp"
                         android:layout_height="2dp"
@@ -948,7 +948,7 @@
                         android:textColor="#FF9C9289"
                         android:textSize="7.5sp" />
 
-                    <View
+                    <ImageView
                         android:id="@+id/dot_12"
                         android:layout_width="2dp"
                         android:layout_height="2dp"
@@ -1008,7 +1008,7 @@
                         android:textColor="#FF9C9289"
                         android:textSize="7.5sp" />
 
-                    <View
+                    <ImageView
                         android:id="@+id/dot_13"
                         android:layout_width="2dp"
                         android:layout_height="2dp"
@@ -1075,7 +1075,7 @@
                         android:textColor="#FF9C9289"
                         android:textSize="7.5sp" />
 
-                    <View
+                    <ImageView
                         android:id="@+id/dot_14"
                         android:layout_width="2dp"
                         android:layout_height="2dp"
@@ -1135,7 +1135,7 @@
                         android:textColor="#FF9C9289"
                         android:textSize="7.5sp" />
 
-                    <View
+                    <ImageView
                         android:id="@+id/dot_15"
                         android:layout_width="2dp"
                         android:layout_height="2dp"
@@ -1195,7 +1195,7 @@
                         android:textColor="#FF9C9289"
                         android:textSize="7.5sp" />
 
-                    <View
+                    <ImageView
                         android:id="@+id/dot_16"
                         android:layout_width="2dp"
                         android:layout_height="2dp"
@@ -1255,7 +1255,7 @@
                         android:textColor="#FF9C9289"
                         android:textSize="7.5sp" />
 
-                    <View
+                    <ImageView
                         android:id="@+id/dot_17"
                         android:layout_width="2dp"
                         android:layout_height="2dp"
@@ -1315,7 +1315,7 @@
                         android:textColor="#FF9C9289"
                         android:textSize="7.5sp" />
 
-                    <View
+                    <ImageView
                         android:id="@+id/dot_18"
                         android:layout_width="2dp"
                         android:layout_height="2dp"
@@ -1375,7 +1375,7 @@
                         android:textColor="#FF9C9289"
                         android:textSize="7.5sp" />
 
-                    <View
+                    <ImageView
                         android:id="@+id/dot_19"
                         android:layout_width="2dp"
                         android:layout_height="2dp"
@@ -1435,7 +1435,7 @@
                         android:textColor="#FF9C9289"
                         android:textSize="7.5sp" />
 
-                    <View
+                    <ImageView
                         android:id="@+id/dot_20"
                         android:layout_width="2dp"
                         android:layout_height="2dp"
@@ -1502,7 +1502,7 @@
                         android:textColor="#FF9C9289"
                         android:textSize="7.5sp" />
 
-                    <View
+                    <ImageView
                         android:id="@+id/dot_21"
                         android:layout_width="2dp"
                         android:layout_height="2dp"
@@ -1562,7 +1562,7 @@
                         android:textColor="#FF9C9289"
                         android:textSize="7.5sp" />
 
-                    <View
+                    <ImageView
                         android:id="@+id/dot_22"
                         android:layout_width="2dp"
                         android:layout_height="2dp"
@@ -1622,7 +1622,7 @@
                         android:textColor="#FF9C9289"
                         android:textSize="7.5sp" />
 
-                    <View
+                    <ImageView
                         android:id="@+id/dot_23"
                         android:layout_width="2dp"
                         android:layout_height="2dp"
@@ -1682,7 +1682,7 @@
                         android:textColor="#FF9C9289"
                         android:textSize="7.5sp" />
 
-                    <View
+                    <ImageView
                         android:id="@+id/dot_24"
                         android:layout_width="2dp"
                         android:layout_height="2dp"
@@ -1742,7 +1742,7 @@
                         android:textColor="#FF9C9289"
                         android:textSize="7.5sp" />
 
-                    <View
+                    <ImageView
                         android:id="@+id/dot_25"
                         android:layout_width="2dp"
                         android:layout_height="2dp"
@@ -1802,7 +1802,7 @@
                         android:textColor="#FF9C9289"
                         android:textSize="7.5sp" />
 
-                    <View
+                    <ImageView
                         android:id="@+id/dot_26"
                         android:layout_width="2dp"
                         android:layout_height="2dp"
@@ -1862,7 +1862,7 @@
                         android:textColor="#FF9C9289"
                         android:textSize="7.5sp" />
 
-                    <View
+                    <ImageView
                         android:id="@+id/dot_27"
                         android:layout_width="2dp"
                         android:layout_height="2dp"
@@ -1929,7 +1929,7 @@
                         android:textColor="#FF9C9289"
                         android:textSize="7.5sp" />
 
-                    <View
+                    <ImageView
                         android:id="@+id/dot_28"
                         android:layout_width="2dp"
                         android:layout_height="2dp"
@@ -1989,7 +1989,7 @@
                         android:textColor="#FF9C9289"
                         android:textSize="7.5sp" />
 
-                    <View
+                    <ImageView
                         android:id="@+id/dot_29"
                         android:layout_width="2dp"
                         android:layout_height="2dp"
@@ -2049,7 +2049,7 @@
                         android:textColor="#FF9C9289"
                         android:textSize="7.5sp" />
 
-                    <View
+                    <ImageView
                         android:id="@+id/dot_30"
                         android:layout_width="2dp"
                         android:layout_height="2dp"
@@ -2109,7 +2109,7 @@
                         android:textColor="#FF9C9289"
                         android:textSize="7.5sp" />
 
-                    <View
+                    <ImageView
                         android:id="@+id/dot_31"
                         android:layout_width="2dp"
                         android:layout_height="2dp"
@@ -2169,7 +2169,7 @@
                         android:textColor="#FF9C9289"
                         android:textSize="7.5sp" />
 
-                    <View
+                    <ImageView
                         android:id="@+id/dot_32"
                         android:layout_width="2dp"
                         android:layout_height="2dp"
@@ -2229,7 +2229,7 @@
                         android:textColor="#FF9C9289"
                         android:textSize="7.5sp" />
 
-                    <View
+                    <ImageView
                         android:id="@+id/dot_33"
                         android:layout_width="2dp"
                         android:layout_height="2dp"
@@ -2289,7 +2289,7 @@
                         android:textColor="#FF9C9289"
                         android:textSize="7.5sp" />
 
-                    <View
+                    <ImageView
                         android:id="@+id/dot_34"
                         android:layout_width="2dp"
                         android:layout_height="2dp"
@@ -2356,7 +2356,7 @@
                         android:textColor="#FF9C9289"
                         android:textSize="7.5sp" />
 
-                    <View
+                    <ImageView
                         android:id="@+id/dot_35"
                         android:layout_width="2dp"
                         android:layout_height="2dp"
@@ -2416,7 +2416,7 @@
                         android:textColor="#FF9C9289"
                         android:textSize="7.5sp" />
 
-                    <View
+                    <ImageView
                         android:id="@+id/dot_36"
                         android:layout_width="2dp"
                         android:layout_height="2dp"
@@ -2476,7 +2476,7 @@
                         android:textColor="#FF9C9289"
                         android:textSize="7.5sp" />
 
-                    <View
+                    <ImageView
                         android:id="@+id/dot_37"
                         android:layout_width="2dp"
                         android:layout_height="2dp"
@@ -2536,7 +2536,7 @@
                         android:textColor="#FF9C9289"
                         android:textSize="7.5sp" />
 
-                    <View
+                    <ImageView
                         android:id="@+id/dot_38"
                         android:layout_width="2dp"
                         android:layout_height="2dp"
@@ -2596,7 +2596,7 @@
                         android:textColor="#FF9C9289"
                         android:textSize="7.5sp" />
 
-                    <View
+                    <ImageView
                         android:id="@+id/dot_39"
                         android:layout_width="2dp"
                         android:layout_height="2dp"
@@ -2656,7 +2656,7 @@
                         android:textColor="#FF9C9289"
                         android:textSize="7.5sp" />
 
-                    <View
+                    <ImageView
                         android:id="@+id/dot_40"
                         android:layout_width="2dp"
                         android:layout_height="2dp"
@@ -2716,7 +2716,7 @@
                         android:textColor="#FF9C9289"
                         android:textSize="7.5sp" />
 
-                    <View
+                    <ImageView
                         android:id="@+id/dot_41"
                         android:layout_width="2dp"
                         android:layout_height="2dp"

@@ -5,7 +5,7 @@
     android:layout_width="match_parent"
     android:layout_height="match_parent">
 
-    <View
+    <ImageView
         android:id="@+id/widget_bg"
         android:layout_width="match_parent"
         android:layout_height="match_parent"
@@ -46,7 +46,7 @@
                     android:includeFontPadding="false"
                     android:maxLines="1"
                     android:textColor="#FF9C9289"
-                    android:textSize="6.5sp" />
+                    android:textSize="7.5sp" />
                 <TextView
                     android:id="@+id/mini_wd_1"
                     android:layout_width="0dp"
@@ -56,7 +56,7 @@
                     android:includeFontPadding="false"
                     android:maxLines="1"
                     android:textColor="#FF9C9289"
-                    android:textSize="6.5sp" />
+                    android:textSize="7.5sp" />
                 <TextView
                     android:id="@+id/mini_wd_2"
                     android:layout_width="0dp"
@@ -66,7 +66,7 @@
                     android:includeFontPadding="false"
                     android:maxLines="1"
                     android:textColor="#FF9C9289"
-                    android:textSize="6.5sp" />
+                    android:textSize="7.5sp" />
                 <TextView
                     android:id="@+id/mini_wd_3"
                     android:layout_width="0dp"
@@ -76,7 +76,7 @@
                     android:includeFontPadding="false"
                     android:maxLines="1"
                     android:textColor="#FF9C9289"
-                    android:textSize="6.5sp" />
+                    android:textSize="7.5sp" />
                 <TextView
                     android:id="@+id/mini_wd_4"
                     android:layout_width="0dp"
@@ -86,7 +86,7 @@
                     android:includeFontPadding="false"
                     android:maxLines="1"
                     android:textColor="#FF9C9289"
-                    android:textSize="6.5sp" />
+                    android:textSize="7.5sp" />
                 <TextView
                     android:id="@+id/mini_wd_5"
                     android:layout_width="0dp"
@@ -96,7 +96,7 @@
                     android:includeFontPadding="false"
                     android:maxLines="1"
                     android:textColor="#FF9C9289"
-                    android:textSize="6.5sp" />
+                    android:textSize="7.5sp" />
                 <TextView
                     android:id="@+id/mini_wd_6"
                     android:layout_width="0dp"
@@ -106,7 +106,7 @@
                     android:includeFontPadding="false"
                     android:maxLines="1"
                     android:textColor="#FF9C9289"
-                    android:textSize="6.5sp" />
+                    android:textSize="7.5sp" />
         </LinearLayout>
 
         <LinearLayout
