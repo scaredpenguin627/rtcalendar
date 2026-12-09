@@ -139,6 +139,7 @@ fn grid(app: &mut App, ui: &mut egui::Ui, p: &Palette) {
 
     // --- finger tracking ------------------------------------------------
     if resp.drag_started() {
+        app.ensure_neighbours();
         app.swipe_target = 0.0;
         app.swipe_dir = 0;
         // Track the absolute finger position: summing per-frame deltas loses

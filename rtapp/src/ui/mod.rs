@@ -256,8 +256,14 @@ pub fn delete_dialog(app: &mut App, ui: &mut egui::Ui, p: &Palette) {
         egui::pos2(screen.center().x, screen.center().y - 24.0),
         egui::vec2(width, 196.0),
     );
-    ui.painter()
-        .rect_filled(card, egui::CornerRadius::same(28), p.surface_alt);
+    // 1.x uses the M3 surfaceContainerHigh tone (#ECE6F0 in light mode).
+    let dark = (p.background.r() as u32 + p.background.g() as u32 + p.background.b() as u32) < 300;
+    let card_bg = if dark {
+        egui::Color32::from_rgb(0x2E, 0x28, 0x33)
+    } else {
+        egui::Color32::from_rgb(0xEC, 0xE6, 0xF0)
+    };
+    ui.painter().rect_filled(card, egui::CornerRadius::same(28), card_bg);
 
     let mut body = ui.new_child(
         egui::UiBuilder::new()
@@ -267,7 +273,7 @@ pub fn delete_dialog(app: &mut App, ui: &mut egui::Ui, p: &Palette) {
     body.set_width(card.width() - 48.0);
     body.label(
         RichText::new("删除这条日程？")
-            .size(22.0)
+            .size(24.0)
             .color(p.text_primary),
     );
     body.add_space(10.0);

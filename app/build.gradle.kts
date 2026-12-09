@@ -20,8 +20,8 @@ android {
         applicationId = "com.macaron.calendar"
         minSdk = 26
         targetSdk = 37
-        versionCode = 7
-        versionName = "2.5.0"
+        versionCode = 8
+        versionName = "2.5.1"
         // The UI is Rust; only arm64 is shipped.
         ndk {
             abiFilters += listOf("arm64-v8a")

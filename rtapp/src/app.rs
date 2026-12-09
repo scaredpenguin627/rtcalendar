@@ -61,6 +61,8 @@ pub struct App {
     pub swipe_dir: i32,
     pub cells_prev: Vec<Cell>,
     pub cells_next: Vec<Cell>,
+    /// Which month `cells_prev`/`cells_next` were built for (None = stale).
+    pub neighbours_for: Option<Date>,
     pub editor: Option<Editor>,
     pub pending_delete: Option<DeleteTarget>,
 
@@ -73,6 +75,7 @@ pub struct App {
     pub remote_meta: Option<data::RemoteMeta>,
     pub last_remote_poll: f64,
     pub last_today_check: f64,
+    pub holiday_check_done: bool,
     pub remote_mtime: Option<std::time::SystemTime>,
     /// Widget state is rewritten at most once a second: writing three JSON
     /// files and broadcasting a widget refresh on every tap made the UI stall.
@@ -136,6 +139,7 @@ impl App {
             swipe_dir: 0,
             cells_prev: Vec::new(),
             cells_next: Vec::new(),
+            neighbours_for: None,
             editor: None,
             pending_delete: None,
             toast: None,
@@ -147,6 +151,7 @@ impl App {
             remote_meta,
             last_remote_poll: 0.0,
             last_today_check: 0.0,
+            holiday_check_done: false,
             remote_mtime,
             widget_dirty: false,
             last_widget_write: 0.0,
@@ -157,8 +162,6 @@ impl App {
         app.reschedule_reminders();
         app.write_widget_state();
         platform::refresh_widgets();
-        // Best effort: refresh the holiday calendar when it is a month old.
-        platform::maybe_update_holidays(false);
         app
     }
 
@@ -383,8 +386,22 @@ impl App {
     pub fn rebuild_month(&mut self) {
         let first = self.month.first_of_month();
         self.cells = self.build_grid(first);
+        // Neighbour pages are only needed while swiping: building them at
+        // startup tripled the lunar work and made the first frame late.
+        self.cells_prev.clear();
+        self.cells_next.clear();
+        self.neighbours_for = None;
+    }
+
+    /// Builds the neighbouring month grids once, on first drag.
+    pub fn ensure_neighbours(&mut self) {
+        if self.neighbours_for == Some(self.month) && !self.cells_prev.is_empty() {
+            return;
+        }
+        let first = self.month.first_of_month();
         self.cells_prev = self.build_grid(first.add_months(-1));
         self.cells_next = self.build_grid(first.add_months(1));
+        self.neighbours_for = Some(self.month);
     }
 
     /// One month of grid cells; the neighbouring pages reuse this.
@@ -665,6 +682,10 @@ impl eframe::App for App {
                 ctx.request_repaint();
             }
         }
+        if !self.holiday_check_done && now > 1.5 {
+            self.holiday_check_done = true;
+            platform::maybe_update_holidays(false);
+        }
         if now - self.last_remote_poll > 5.0 {
             self.last_remote_poll = now;
             self.poll_remote_holidays();
@@ -729,7 +750,9 @@ impl eframe::App for App {
             left: 16,
             right: 16,
             top: 4 + inset_top as i8,
-            bottom: 6,
+            // sub-pages have no nav bar, so they have to keep clear of the
+            // gesture bar themselves
+            bottom: if show_nav { 6 } else { 8 + inset_bottom as i8 },
         };
         egui::Frame::new()
             .fill(palette.background)
