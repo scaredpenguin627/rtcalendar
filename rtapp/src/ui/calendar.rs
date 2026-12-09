@@ -125,89 +125,145 @@ fn weekday_row(app: &App, ui: &mut egui::Ui, p: &Palette) {
 
 fn grid(app: &mut App, ui: &mut egui::Ui, p: &Palette) {
     let width = ui.available_width();
-    let cell = width / 7.0;
-    let cell_height = 54.0;
-    let mut clicked: Option<Date> = None;
-    let today = app.today;
-    let selected = app.selected;
-
-    let grid_rect = egui::Rect::from_min_size(
-        ui.cursor().min,
-        Vec2::new(width, cell_height * 6.0),
-    );
+    let cell_w = width / 7.0;
+    let cell_h = 54.0;
+    let grid_rect = egui::Rect::from_min_size(ui.cursor().min, Vec2::new(width, cell_h * 6.0));
     ui.allocate_rect(grid_rect, Sense::hover());
-    // Registered before the cells so a cell click still wins over the swipe.
-    let swipe = ui.interact(grid_rect, egui::Id::new("month_swipe"), Sense::drag());
 
-    let mut grid_ui = ui.new_child(
-        egui::UiBuilder::new()
-            .max_rect(grid_rect)
-            .layout(egui::Layout::top_down(egui::Align::Min)),
+    let resp = ui.interact(
+        grid_rect,
+        egui::Id::new("month_pager"),
+        Sense::click_and_drag(),
     );
-    for row in 0..6 {
-        grid_ui.horizontal(|ui| {
-            ui.spacing_mut().item_spacing.x = 0.0;
-            for col in 0..7 {
-                let index = row * 7 + col;
-                let Some(cell_data) = app.cells.get(index) else {
-                    continue;
-                };
-                cell_widget(
-                    ui,
-                    p,
-                    cell_data,
-                    Vec2::new(cell, cell_height),
-                    &app.settings,
-                    today,
-                    selected,
-                    &mut clicked,
-                );
-            }
-        });
+    let dt = ui.ctx().input(|i| i.stable_dt).clamp(0.001, 0.05);
+
+    // --- finger tracking ------------------------------------------------
+    if resp.drag_started() {
+        app.swipe_target = 0.0;
+        app.swipe_dir = 0;
+        // Track the absolute finger position: summing per-frame deltas loses
+        // distance whenever the app renders fewer frames than the input stream.
+        if let Some(pos) = resp.interact_pointer_pos() {
+            app.swipe_start_x = pos.x - app.swipe_offset;
+        }
     }
-    if swipe.drag_started() {
-        app.swipe_dx = 0.0;
+    if resp.dragged() {
+        if let Some(pos) = resp.interact_pointer_pos() {
+            let raw = pos.x - app.swipe_start_x;
+            app.swipe_offset = if raw > width {
+                width + (raw - width) * 0.22
+            } else if raw < -width {
+                -width + (raw + width) * 0.22
+            } else {
+                raw
+            };
+        }
     }
-    if swipe.dragged() {
-        app.swipe_dx += ui.ctx().input(|i| i.pointer.delta().x);
-    }
-    if swipe.drag_stopped() {
-        let dx = std::mem::take(&mut app.swipe_dx);
-        if dx < -70.0 {
-            let next = app.month.first_of_month().add_months(1);
-            app.show_month(next);
-            return;
-        } else if dx > 70.0 {
-            let previous = app.month.first_of_month().add_months(-1);
-            app.show_month(previous);
-            return;
+    if resp.drag_stopped() {
+        let dir = if app.swipe_offset < 0.0 { 1 } else { -1 };
+        if app.swipe_offset.abs() > width * 0.22 {
+            app.swipe_target = if dir > 0 { -width } else { width };
+            app.swipe_dir = dir;
+        } else {
+            app.swipe_target = 0.0;
+            app.swipe_dir = 0;
         }
     }
 
-    if let Some(date) = clicked {
-        app.select_day(date);
-        app.sheet_date = Some(date);
+    // --- tap ------------------------------------------------------------
+    if resp.clicked() {
+        if let Some(pos) = resp.interact_pointer_pos() {
+            let local = pos - grid_rect.min - Vec2::new(app.swipe_offset, 0.0);
+            let col = (local.x / cell_w).floor() as i32;
+            let row = (local.y / cell_h).floor() as i32;
+            if (0..7).contains(&col) && (0..6).contains(&row) {
+                let index = (row * 7 + col) as usize;
+                if let Some(cell) = app.cells.get(index) {
+                    let date = cell.date;
+                    app.select_day(date);
+                    app.sheet_date = Some(date);
+                }
+            }
+        }
+    }
+
+    // --- settle animation ----------------------------------------------
+    if app.swipe_target != 0.0 || app.swipe_offset != 0.0 {
+        let target = app.swipe_target;
+        let k = 1.0 - (-dt * 22.0).exp();
+        app.swipe_offset += (target - app.swipe_offset) * k;
+        if (app.swipe_offset - target).abs() < 0.5 {
+            app.swipe_offset = target;
+            if target != 0.0 && app.swipe_dir != 0 {
+                let next = app.month.first_of_month().add_months(app.swipe_dir);
+                app.swipe_dir = 0;
+                app.swipe_target = 0.0;
+                app.swipe_offset = 0.0;
+                app.show_month(next);
+            } else {
+                app.swipe_target = 0.0;
+            }
+        }
+        ui.ctx().request_repaint();
+    }
+
+    // --- paint ----------------------------------------------------------
+    let painter = ui.painter().with_clip_rect(grid_rect);
+    let settings = app.settings.clone();
+    let today = app.today;
+    let selected = app.selected;
+    let offset = app.swipe_offset;
+    paint_cells(
+        &painter, p, &app.cells, grid_rect.min, cell_w, cell_h, offset, &settings, today, selected,
+    );
+    if offset.abs() > 0.5 {
+        let (neighbour, dx) = if offset > 0.0 {
+            (&app.cells_prev, offset - width)
+        } else {
+            (&app.cells_next, offset + width)
+        };
+        paint_cells(
+            &painter, p, neighbour, grid_rect.min, cell_w, cell_h, dx, &settings, today, selected,
+        );
     }
 }
 
 #[allow(clippy::too_many_arguments)]
-fn cell_widget(
-    ui: &mut egui::Ui,
+fn paint_cells(
+    painter: &egui::Painter,
     p: &Palette,
-    cell: &Cell,
-    size: Vec2,
+    cells: &[Cell],
+    origin: egui::Pos2,
+    cell_w: f32,
+    cell_h: f32,
+    dx: f32,
     settings: &crate::data::Settings,
     today: Date,
     selected: Date,
-    clicked: &mut Option<Date>,
 ) {
-    let (rect, response) = ui.allocate_exact_size(size, Sense::click());
-    if response.clicked() {
-        *clicked = Some(cell.date);
+    for (index, cell) in cells.iter().enumerate() {
+        let col = (index % 7) as f32;
+        let row = (index / 7) as f32;
+        let rect = egui::Rect::from_min_size(
+            origin + Vec2::new(col * cell_w + dx, row * cell_h),
+            Vec2::new(cell_w, cell_h),
+        );
+        paint_cell(painter, p, cell, rect, settings, today, selected);
     }
+}
+
+#[allow(clippy::too_many_arguments)]
+fn paint_cell(
+    painter: &egui::Painter,
+    p: &Palette,
+    cell: &Cell,
+    rect: egui::Rect,
+    settings: &crate::data::Settings,
+    today: Date,
+    selected: Date,
+) {
     let is_selected = cell.date == selected;
     let is_today = cell.date == today;
-    let painter = ui.painter();
 
     if is_today {
         painter.rect_filled(rect.shrink2(Vec2::new(3.0, 3.0)), CornerRadius::same(14), p.accent);
@@ -305,7 +361,6 @@ fn cell_widget(
     }
 }
 
-/// Small summary card under the grid; "查看" opens the same sheet a tap opens.
 fn selected_card(app: &mut App, ui: &mut egui::Ui, p: &Palette) {
     let date = app.selected;
     let mut open_sheet = false;

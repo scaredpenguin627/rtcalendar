@@ -53,7 +53,14 @@ pub struct App {
     pub route: Route,
     pub back_stack: Vec<Route>,
     pub sheet_date: Option<Date>,
-    pub swipe_dx: f32,
+    /// Horizontal pager state: current offset in points, the offset it settles
+    /// towards, and which month to apply once the settle finishes.
+    pub swipe_offset: f32,
+    pub swipe_start_x: f32,
+    pub swipe_target: f32,
+    pub swipe_dir: i32,
+    pub cells_prev: Vec<Cell>,
+    pub cells_next: Vec<Cell>,
     pub editor: Option<Editor>,
     pub pending_delete: Option<DeleteTarget>,
 
@@ -78,6 +85,21 @@ pub struct App {
 
 impl App {
     pub fn new(cc: &eframe::CreationContext<'_>) -> Self {
+        if let Some(gl) = cc.gl.as_ref() {
+            unsafe {
+                use eframe::glow::HasContext as _;
+                let mut samples = [0i32];
+                gl.get_parameter_i32_slice(eframe::glow::SAMPLES, &mut samples);
+                let mut depth = [0i32];
+                gl.get_parameter_i32_slice(eframe::glow::DEPTH_BITS, &mut depth);
+                let mut stencil = [0i32];
+                gl.get_parameter_i32_slice(eframe::glow::STENCIL_BITS, &mut stencil);
+                log::warn!(
+                    "GL samples={} depth={} stencil={}",
+                    samples[0], depth[0], stencil[0]
+                );
+            }
+        }
         theme::install_fonts(&cc.egui_ctx);
         let store = Store::new();
         let settings = store.load_settings();
@@ -108,7 +130,12 @@ impl App {
             route: Route::Calendar,
             back_stack: Vec::new(),
             sheet_date: None,
-            swipe_dx: 0.0,
+            swipe_offset: 0.0,
+            swipe_start_x: 0.0,
+            swipe_target: 0.0,
+            swipe_dir: 0,
+            cells_prev: Vec::new(),
+            cells_next: Vec::new(),
             editor: None,
             pending_delete: None,
             toast: None,
@@ -355,6 +382,13 @@ impl App {
 
     pub fn rebuild_month(&mut self) {
         let first = self.month.first_of_month();
+        self.cells = self.build_grid(first);
+        self.cells_prev = self.build_grid(first.add_months(-1));
+        self.cells_next = self.build_grid(first.add_months(1));
+    }
+
+    /// One month of grid cells; the neighbouring pages reuse this.
+    pub fn build_grid(&self, first: Date) -> Vec<Cell> {
         let offset = if self.settings.week_start_monday {
             first.weekday() as i64 - 1
         } else {
@@ -404,7 +438,7 @@ impl App {
                 has_events,
             });
         }
-        self.cells = cells;
+        cells
     }
 
     pub fn select_day(&mut self, date: Date) {
@@ -669,7 +703,12 @@ impl eframe::App for App {
         ui.painter()
             .rect_filled(ui.max_rect(), egui::CornerRadius::ZERO, palette.background);
 
-        egui::Panel::bottom("nav")
+        let show_nav = matches!(
+            self.route,
+            Route::Calendar | Route::Agenda | Route::Settings
+        );
+        if show_nav {
+            egui::Panel::bottom("nav")
             .resizable(false)
             .frame(
                 egui::Frame::new()
@@ -681,9 +720,10 @@ impl eframe::App for App {
                         bottom: 6 + inset_bottom as i8,
                     }),
             )
-            .show(ui, |ui| {
-                crate::ui::nav_bar(self, ui, &palette);
-            });
+                .show(ui, |ui| {
+                    crate::ui::nav_bar(self, ui, &palette);
+                });
+        }
 
         let content_margin = egui::Margin {
             left: 16,
