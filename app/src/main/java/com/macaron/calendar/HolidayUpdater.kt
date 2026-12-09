@@ -46,10 +46,11 @@ object HolidayUpdater {
 
     private fun run(context: Context, force: Boolean) {
         val stateDir = File(context.filesDir, STATE_DIR).apply { mkdirs() }
-        if (!force && !autoUpdateEnabled(stateDir)) return
+        val intervalMonths = updateIntervalMonths(stateDir)
+        if (!force && intervalMonths <= 0) return
         val last = readLastUpdate(stateDir)
         val now = System.currentTimeMillis() / 1000
-        if (!force && now - last < MONTH_SECONDS) return
+        if (!force && now - last < intervalMonths * MONTH_SECONDS) return
 
         val body = httpGet(URL_HOLIDAY) ?: return
         val entries = parse(body)
@@ -71,11 +72,15 @@ object HolidayUpdater {
         )
     }
 
-    private fun autoUpdateEnabled(stateDir: File): Boolean {
+    /** 0 = never, otherwise 1/3/6/12 months (older builds only had a boolean). */
+    private fun updateIntervalMonths(stateDir: File): Int {
         val settings = runCatching {
             JSONObject(File(stateDir, "settings.json").readText(Charsets.UTF_8))
-        }.getOrNull() ?: return true
-        return settings.optBoolean("autoUpdateHolidays", true)
+        }.getOrNull() ?: return 1
+        if (settings.has("holidayUpdateMonths")) {
+            return settings.optInt("holidayUpdateMonths", 1).coerceIn(0, 12)
+        }
+        return if (settings.optBoolean("autoUpdateHolidays", true)) 1 else 0
     }
 
     private fun readLastUpdate(stateDir: File): Long {

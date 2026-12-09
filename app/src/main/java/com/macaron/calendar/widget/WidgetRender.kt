@@ -157,14 +157,7 @@ internal object WidgetRender {
             } else {
                 views.setTextViewText(lunarId, subject)
                 views.setViewVisibility(lunarId, View.VISIBLE)
-                views.setTextColor(
-                    lunarId,
-                    if (info?.special == true) {
-                        WidgetPalette.BLUE_TEXT
-                    } else {
-                        WidgetPalette.TEXT_SECONDARY
-                    },
-                )
+                views.setTextColor(lunarId, subjectColor(info))
             }
 
             val holiday = if (settings.showHoliday) info?.holiday else null
@@ -186,6 +179,11 @@ internal object WidgetRender {
 
             val hasEvents = epochDay != null && settings.showDots && state.hasEvents(epochDay)
             views.setViewVisibility(dotId, if (hasEvents) View.VISIBLE else View.INVISIBLE)
+        }
+
+        val weeks = ((startColumn + daysInMonth) + 6) / 7
+        WidgetIds.monthRows.forEachIndexed { row, id ->
+            views.setViewVisibility(id, if (row < weeks) View.VISIBLE else View.GONE)
         }
 
         applyBackgroundAlpha(views, settings)
@@ -233,17 +231,51 @@ internal object WidgetRender {
         }
 
         val count = state.occurrenceCount(todayEpochDay)
-        views.setTextViewText(
-            R.id.today_events,
-            if (count == 0) "今天没有日程" else "今天 $count 个日程",
-        )
-        views.setTextColor(
-            R.id.today_events,
-            if (count == 0) WidgetPalette.TEXT_SECONDARY else WidgetPalette.ACCENT,
-        )
+        if (count > 0) {
+            val line = if (parts.isEmpty()) {
+                "$count 个日程"
+            } else {
+                "${parts.joinToString(" · ")} · $count 个日程"
+            }
+            views.setTextViewText(R.id.today_lunar, line)
+            views.setViewVisibility(R.id.today_lunar, View.VISIBLE)
+        }
+
+        // Current week strip: seven numbers, today filled.
+        val weekStart = if (settings.weekStartMonday) {
+            today.minusDays((today.dayOfWeek.value - 1).toLong())
+        } else {
+            today.minusDays((today.dayOfWeek.value % 7).toLong())
+        }
+        WidgetIds.todayWeek.forEachIndexed { index, id ->
+            val date = weekStart.plusDays(index.toLong())
+            val isToday = date == today
+            views.setTextViewText(id, date.dayOfMonth.toString())
+            views.setTextColor(
+                id,
+                when {
+                    isToday -> WidgetPalette.WHITE
+                    date.dayOfWeek.value == DayOfWeek.SATURDAY.value ||
+                        date.dayOfWeek.value == DayOfWeek.SUNDAY.value -> WidgetPalette.WEEKEND
+                    else -> WidgetPalette.TEXT_PRIMARY
+                },
+            )
+            views.setInt(
+                id,
+                "setBackgroundResource",
+                if (isToday) R.drawable.widget_mini_today else 0,
+            )
+        }
 
         applyBackgroundAlpha(views, settings)
         return views
+    }
+
+    private fun subjectColor(info: WidgetDayInfo?): Int = when (info?.subjectKind) {
+        SubjectKind.TERM -> WidgetPalette.TERM_TEXT
+        SubjectKind.CHINESE -> WidgetPalette.CN_FESTIVAL
+        SubjectKind.FOREIGN -> WidgetPalette.FOREIGN_FESTIVAL
+        else -> WidgetPalette.TEXT_SECONDARY
     }
 
     // ------------------------------------------------------------------- mini
@@ -335,13 +367,12 @@ internal object WidgetRender {
      * Providers call this for clock-change broadcasts; the update itself stays
      * in [AppWidgetManager] so no extra broadcast is sent.
      */
-    fun updateAll(context: Context, provider: Class<*>, build: (Context) -> RemoteViews) {
+    fun updateAll(context: Context, provider: Class<*>, build: (Int) -> RemoteViews) {
         val manager = AppWidgetManager.getInstance(context)
         val ids = runCatching { manager.getAppWidgetIds(ComponentName(context, provider)) }
             .getOrDefault(IntArray(0))
-        if (ids.isNotEmpty()) {
-            val views = build(context)
-            ids.forEach { id -> manager.updateAppWidget(id, views) }
+        ids.forEach { id ->
+            runCatching { manager.updateAppWidget(id, build(id)) }
         }
         WidgetRefresh.scheduleMidnight(context)
     }

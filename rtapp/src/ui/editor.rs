@@ -43,7 +43,7 @@ const REPEAT_KINDS: [(&str, &str); 6] = [
     ("WEEKLY", "每周"),
     ("MONTHLY", "每月"),
     ("YEARLY", "每年"),
-    ("LUNAR_YEARLY", "农历每年"),
+    ("LUNAR_YEARLY", "农历生日"),
 ];
 
 const REMINDERS: [(Option<i32>, &str); 7] = [
@@ -113,6 +113,17 @@ impl Editor {
                 confirm_delete: false,
             },
         }
+    }
+
+    /// First occurrence on/after `from`, used for the one-line preview.
+    pub fn next_occurrence(&self, from: crate::civil::Date) -> Option<crate::civil::Date> {
+        let rule = self.repeat_rule();
+        if !rule.is_repeating() {
+            return None;
+        }
+        let spec = rule.to_spec(self.date.to_epoch_day());
+        let occurrences = rtcore::api::expand(&spec, from.to_epoch_day(), 2);
+        occurrences.first().copied().map(crate::civil::Date::from_epoch_day)
     }
 
     fn repeat_rule(&self) -> RepeatRule {
@@ -389,7 +400,7 @@ pub fn screen(app: &mut App, ui: &mut egui::Ui, p: &Palette) {
                 if editor.kind == "LUNAR_YEARLY" {
                     ui.label(
                         RichText::new(format!(
-                            "按农历月日重复：每年农历{}月{}日",
+                            "每年农历{}月{}日",
                             editor.lunar_month.unwrap_or(1),
                             editor.lunar_day.unwrap_or(1)
                         ))
@@ -452,11 +463,15 @@ pub fn screen(app: &mut App, ui: &mut egui::Ui, p: &Palette) {
                 }
 
                 ui.add_space(4.0);
-                ui.label(
-                    RichText::new(format!("「{}」", editor.repeat_rule().summary()))
-                        .size(12.0)
-                        .color(p.text_tertiary),
-                );
+                let mut preview = format!("「{}」", editor.repeat_rule().summary());
+                if let Some(next) = editor.next_occurrence(crate::civil::Date::today()) {
+                    preview.push_str(&format!(
+                        "  下次 {}/{}",
+                        next.month,
+                        next.day
+                    ));
+                }
+                ui.label(RichText::new(preview).size(12.0).color(p.text_tertiary));
             });
         }
 
@@ -520,24 +535,37 @@ pub fn screen(app: &mut App, ui: &mut egui::Ui, p: &Palette) {
     }
 
     if editor.confirm_delete {
+        // Material-style dialog, like 1.x: title left, actions as text buttons.
         let modal = egui::Modal::new(egui::Id::new("delete_event_modal")).show(ui.ctx(), |ui| {
-            ui.set_width(250.0);
-            ui.label(theme::strong("删除这条日程？", 17.0, p.text_primary));
-            ui.add_space(4.0);
+            ui.set_width(260.0);
+            ui.label(theme::strong("删除这条日程？", 18.0, p.text_primary));
+            ui.add_space(8.0);
             ui.label(
-                RichText::new("删除后无法恢复")
-                    .size(12.5)
+                RichText::new("删除后无法恢复。")
+                    .size(13.0)
                     .color(p.text_secondary),
             );
-            ui.add_space(12.0);
-            ui.horizontal(|ui| {
+            ui.add_space(16.0);
+            ui.with_layout(egui::Layout::right_to_left(egui::Align::Center), |ui| {
                 if ui
-                    .add(egui::Button::new(theme::strong("删除", 15.0, p.weekend)))
+                    .add(
+                        egui::Button::new(theme::strong("删除", 15.0, p.weekend))
+                            .frame(false),
+                    )
                     .clicked()
                 {
                     delete = true;
                 }
-                if ui.add(egui::Button::new("取消")).clicked() {
+                ui.add_space(10.0);
+                if ui
+                    .add(
+                        egui::Button::new(
+                            RichText::new("取消").size(15.0).color(p.text_secondary),
+                        )
+                        .frame(false),
+                    )
+                    .clicked()
+                {
                     editor.confirm_delete = false;
                 }
             });

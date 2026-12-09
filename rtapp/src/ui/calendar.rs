@@ -1,9 +1,47 @@
-//! Month calendar: the home screen.
+//! Month calendar: the home screen, its day sheet and the widget-facing state.
 
 use crate::app::{App, Route, Cell};
 use crate::civil::Date;
 use crate::theme::{self, Palette};
 use eframe::egui::{self, Color32, CornerRadius, FontId, RichText, Sense, Stroke, Vec2};
+
+/// Festivals that come from abroad; everything else counts as a Chinese one.
+/// Keep in sync with `WidgetRender.FOREIGN_FESTIVALS` on the Kotlin side.
+const FOREIGN_FESTIVALS: [&str; 9] = [
+    "情人节",
+    "愚人节",
+    "母亲节",
+    "父亲节",
+    "万圣节",
+    "感恩节",
+    "平安夜",
+    "圣诞节",
+    "复活节",
+];
+
+pub fn is_foreign_festival(name: &str) -> bool {
+    FOREIGN_FESTIVALS.contains(&name)
+}
+
+const SOLAR_TERMS: [&str; 24] = [
+    "立春", "雨水", "惊蛰", "春分", "清明", "谷雨", "立夏", "小满", "芒种", "夏至",
+    "小暑", "大暑", "立秋", "处暑", "白露", "秋分", "寒露", "霜降", "立冬", "小雪",
+    "大雪", "冬至", "小寒", "大寒",
+];
+
+pub fn is_solar_term(name: &str) -> bool {
+    SOLAR_TERMS.contains(&name)
+}
+
+pub fn festival_color(p: &Palette, name: &str) -> Color32 {
+    if is_solar_term(name) {
+        p.term
+    } else if is_foreign_festival(name) {
+        p.foreign_festival
+    } else {
+        p.cn_festival
+    }
+}
 
 pub fn screen(app: &mut App, ui: &mut egui::Ui, p: &Palette) {
     header(app, ui, p);
@@ -12,6 +50,9 @@ pub fn screen(app: &mut App, ui: &mut egui::Ui, p: &Palette) {
     ui.add_space(6.0);
     selected_card(app, ui, p);
     floating_add(app, ui, p);
+    if let Some(date) = app.sheet_date {
+        day_sheet(app, ui, p, date);
+    }
 }
 
 fn header(app: &mut App, ui: &mut egui::Ui, p: &Palette) {
@@ -21,14 +62,15 @@ fn header(app: &mut App, ui: &mut egui::Ui, p: &Palette) {
             ui.horizontal(|ui| {
                 ui.label(
                     RichText::new(format!("{}年", app.month.year))
-                        .size(16.0)
+                        .size(17.0)
                         .color(p.text_secondary),
                 );
-                ui.label(theme::strong(
-                    format!("{}月", app.month.month),
-                    38.0,
-                    p.text_primary,
-                ));
+                ui.label(
+                    RichText::new(format!("{}月", app.month.month))
+                        .size(40.0)
+                        .strong()
+                        .color(p.text_primary),
+                );
             });
             if let Some(day) = &app.selected_day {
                 ui.label(
@@ -70,12 +112,12 @@ fn weekday_row(app: &App, ui: &mut egui::Ui, p: &Palette) {
             } else {
                 index == 0 || index == 6
             };
-            let (rect, _) = ui.allocate_exact_size(Vec2::new(cell, 22.0), Sense::hover());
+            let (rect, _) = ui.allocate_exact_size(Vec2::new(cell, 20.0), Sense::hover());
             ui.painter().text(
                 rect.center(),
                 egui::Align2::CENTER_CENTER,
                 *label,
-                FontId::new(13.0, egui::FontFamily::Proportional),
+                FontId::new(12.5, egui::FontFamily::Proportional),
                 if weekend { p.weekend } else { p.text_secondary },
             );
         }
@@ -85,14 +127,27 @@ fn weekday_row(app: &App, ui: &mut egui::Ui, p: &Palette) {
 fn grid(app: &mut App, ui: &mut egui::Ui, p: &Palette) {
     let width = ui.available_width();
     let cell = width / 7.0;
-    let cell_height = 56.0;
+    let cell_height = 54.0;
     let mut clicked: Option<Date> = None;
     let settings = app.settings.clone();
     let today = app.today;
     let selected = app.selected;
 
+    let grid_rect = egui::Rect::from_min_size(
+        ui.cursor().min,
+        Vec2::new(width, cell_height * 6.0),
+    );
+    ui.allocate_rect(grid_rect, Sense::hover());
+    // Registered before the cells so a cell click still wins over the swipe.
+    let swipe = ui.interact(grid_rect, egui::Id::new("month_swipe"), Sense::drag());
+
+    let mut grid_ui = ui.new_child(
+        egui::UiBuilder::new()
+            .max_rect(grid_rect)
+            .layout(egui::Layout::top_down(egui::Align::Min)),
+    );
     for row in 0..6 {
-        ui.horizontal(|ui| {
+        grid_ui.horizontal(|ui| {
             ui.spacing_mut().item_spacing.x = 0.0;
             for col in 0..7 {
                 let index = row * 7 + col;
@@ -112,11 +167,28 @@ fn grid(app: &mut App, ui: &mut egui::Ui, p: &Palette) {
             }
         });
     }
+    if swipe.drag_started() {
+        app.swipe_dx = 0.0;
+    }
+    if swipe.dragged() {
+        app.swipe_dx += ui.ctx().input(|i| i.pointer.delta().x);
+    }
+    if swipe.drag_stopped() {
+        let dx = std::mem::take(&mut app.swipe_dx);
+        if dx < -70.0 {
+            let next = app.month.first_of_month().add_months(1);
+            app.show_month(next);
+            return;
+        } else if dx > 70.0 {
+            let previous = app.month.first_of_month().add_months(-1);
+            app.show_month(previous);
+            return;
+        }
+    }
 
     if let Some(date) = clicked {
         app.select_day(date);
-        // Tapping a day opens that day, like 1.x did.
-        app.navigate(Route::Day(date));
+        app.sheet_date = Some(date);
     }
 }
 
@@ -139,8 +211,6 @@ fn cell_widget(
     let is_today = cell.date == today;
     let painter = ui.painter();
 
-    // Today is a solid accent block with a white number; any other selected
-    // day is a tinted block with an accent outline.
     if is_today {
         painter.rect_filled(rect.shrink2(Vec2::new(3.0, 3.0)), CornerRadius::same(14), p.accent);
     } else if is_selected {
@@ -175,7 +245,6 @@ fn cell_widget(
         number_color,
     );
 
-    // 休 / 班 badge, parked in the top-right corner so the number stays centred.
     if settings.show_holiday {
         if let Some(holiday) = &cell.holiday {
             let (bg, fg) = if holiday.off {
@@ -198,25 +267,19 @@ fn cell_widget(
         }
     }
 
-    // Secondary line: festival > solar term > lunar day. Neighbouring months
-    // keep their line too, dimmed, so a month boundary still reads as a date.
     if settings.show_lunar && cell.in_month {
         if let Some(day) = &cell.month_day {
             let (text, color, emphasised) = if let Some(festival) = day.festivals.first() {
-                (festival.clone(), p.blue_text, true)
+                (festival.clone(), festival_color(p, festival), true)
             } else if let Some(term) = &day.solar_term {
-                (term.clone(), p.lavender_text, true)
+                (term.clone(), p.term, true)
             } else {
                 (day.lunar_day_name.clone(), p.text_secondary, false)
             };
             let (color, emphasised) = if is_today {
-                // The today cell is a solid accent block, so the line has to be
-                // white to stay readable on it.
                 (Color32::WHITE, emphasised)
-            } else if cell.in_month {
-                (color, emphasised)
             } else {
-                (p.text_tertiary, false)
+                (color, emphasised)
             };
             if !text.is_empty() {
                 let font = if emphasised {
@@ -244,9 +307,10 @@ fn cell_widget(
     }
 }
 
+/// Small summary card under the grid; "查看" opens the same sheet a tap opens.
 fn selected_card(app: &mut App, ui: &mut egui::Ui, p: &Palette) {
     let date = app.selected;
-    let mut open_detail = false;
+    let mut open_sheet = false;
     let mut edit_event: Option<i64> = None;
     let events = app.events_on(date);
     let info = app.selected_day.clone();
@@ -268,7 +332,7 @@ fn selected_card(app: &mut App, ui: &mut egui::Ui, p: &Palette) {
                     .add(egui::Button::new(theme::strong("查看", 14.0, p.accent_deep)).frame(false))
                     .clicked()
                 {
-                    open_detail = true;
+                    open_sheet = true;
                 }
             });
         });
@@ -281,7 +345,10 @@ fn selected_card(app: &mut App, ui: &mut egui::Ui, p: &Palette) {
             }
             if let Some(almanac) = &info.almanac {
                 if !almanac.yi.is_empty() {
-                    line.push_str(&format!(" · 宜{}", almanac.yi.iter().take(2).cloned().collect::<Vec<_>>().join("、")));
+                    line.push_str(&format!(
+                        " · 宜{}",
+                        almanac.yi.iter().take(2).cloned().collect::<Vec<_>>().join("、")
+                    ));
                 }
             }
         }
@@ -292,13 +359,12 @@ fn selected_card(app: &mut App, ui: &mut egui::Ui, p: &Palette) {
             ui.label(RichText::new("这一天还没有安排").size(14.0).color(p.text_tertiary));
         } else {
             for event in events.iter().take(3) {
-                let (bar, _) = theme::event_tint(p, event.id);
                 let row = ui
                     .scope(|ui| {
                         ui.set_width(ui.available_width());
                         ui.horizontal(|ui| {
                             let (dot, _) = ui.allocate_exact_size(Vec2::new(4.0, 28.0), Sense::hover());
-                            ui.painter().rect_filled(dot, CornerRadius::same(2), bar);
+                            ui.painter().rect_filled(dot, CornerRadius::same(2), p.accent);
                             ui.vertical(|ui| {
                                 ui.label(RichText::new(&event.title).size(15.0).color(p.text_primary));
                                 let mut sub = event.time_label();
@@ -312,11 +378,7 @@ fn selected_card(app: &mut App, ui: &mut egui::Ui, p: &Palette) {
                     })
                     .response;
                 if ui
-                    .interact(
-                        row.rect,
-                        egui::Id::new(("card_event", event.id)),
-                        Sense::click(),
-                    )
+                    .interact(row.rect, egui::Id::new(("card_event", event.id)), Sense::click())
                     .clicked()
                 {
                     edit_event = Some(event.id);
@@ -325,19 +387,240 @@ fn selected_card(app: &mut App, ui: &mut egui::Ui, p: &Palette) {
         }
     });
 
-    if open_detail {
+    if open_sheet {
+        app.sheet_date = Some(date);
+    }
+    if let Some(id) = edit_event {
+        if let Some(event) = app.events.iter().find(|e| e.id == id) {
+            app.editor = Some(crate::ui::editor::Editor::new(Some(event), date));
+            app.navigate(Route::Editor);
+        }
+    }
+}
+
+/// The day sheet from 1.x: big day number, countdown, events, and the almanac.
+fn day_sheet(app: &mut App, ui: &mut egui::Ui, p: &Palette, date: Date) {
+    let screen = ui.max_rect();
+    let dim = ui.interact(screen, egui::Id::new("sheet_dim"), Sense::click());
+    ui.painter()
+        .rect_filled(screen, CornerRadius::ZERO, Color32::from_black_alpha(90));
+
+    let sheet_height = (screen.height() * 0.7).min(600.0);
+    let sheet = egui::Rect::from_min_max(
+        egui::pos2(screen.left(), screen.bottom() - sheet_height),
+        screen.max,
+    );
+    ui.painter().rect_filled(
+        sheet,
+        egui::CornerRadius {
+            nw: 26,
+            ne: 26,
+            sw: 0,
+            se: 0,
+        },
+        p.surface,
+    );
+
+    let mut close = dim.clicked();
+    let info = rtcore::api::day_info(date.year, date.month, date.day);
+    let events = app.events_on(date);
+    let days_away = date.to_epoch_day() - app.today.to_epoch_day();
+    let mut edit_event: Option<i64> = None;
+    let mut add_event = false;
+    let mut open_day = false;
+
+    let mut child = ui.new_child(
+        egui::UiBuilder::new()
+            .max_rect(sheet.shrink2(Vec2::new(20.0, 12.0)))
+            .layout(egui::Layout::top_down(egui::Align::Min)),
+    );
+    let sheet_ui = &mut child;
+
+    let (handle_rect, _) = sheet_ui.allocate_exact_size(
+        Vec2::new(sheet_ui.available_width(), 8.0),
+        Sense::hover(),
+    );
+    sheet_ui.painter().rect_filled(
+        egui::Rect::from_center_size(handle_rect.center(), Vec2::new(44.0, 4.0)),
+        CornerRadius::same(2),
+        p.border,
+    );
+
+    sheet_ui.add_space(8.0);
+    sheet_ui.horizontal(|ui| {
+        ui.label(
+            RichText::new(date.day.to_string())
+                .size(42.0)
+                .font(theme::bold(42.0))
+                .color(p.accent),
+        );
+        ui.vertical(|ui| {
+            ui.add_space(10.0);
+            ui.label(
+                RichText::new(format!("{}月 · {}", date.month, date.weekday_label()))
+                    .size(14.0)
+                    .color(p.text_primary),
+            );
+        });
+        ui.with_layout(egui::Layout::right_to_left(egui::Align::Center), |ui| {
+            let countdown = match days_away {
+                0 => "今天".to_owned(),
+                d if d > 0 => format!("还有 {d} 天"),
+                d => format!("{} 天前", -d),
+            };
+            ui.label(
+                RichText::new(countdown)
+                    .size(13.0)
+                    .color(if days_away == 0 { p.accent_deep } else { p.text_secondary }),
+            );
+        });
+    });
+
+    let mut line = String::new();
+    if info.ok {
+        line = format!("农历{}", info.lunar.full);
+        if !info.ganzhi.year.is_empty() {
+            line = format!("{}{}年 · {}", info.ganzhi.year, info.lunar.zodiac, line);
+        }
+    }
+    if !line.is_empty() {
+        sheet_ui.label(RichText::new(line).size(12.5).color(p.text_secondary));
+    }
+
+    sheet_ui.add_space(8.0);
+    theme::divider(sheet_ui, p);
+    sheet_ui.add_space(6.0);
+
+    egui::ScrollArea::vertical()
+        .id_salt("day_sheet_scroll")
+        .max_height(sheet_height - 210.0)
+        .show(sheet_ui, |ui| {
+            ui.label(RichText::new("当天的安排").size(13.0).color(p.text_secondary));
+            ui.add_space(4.0);
+            if events.is_empty() {
+                ui.vertical_centered(|ui| {
+                    ui.add_space(2.0);
+                    ui.label(RichText::new("这一天还空着").size(15.0).color(p.text_primary));
+                    ui.label(
+                        RichText::new("点下面的按钮，安排点什么吧")
+                            .size(12.0)
+                            .color(p.text_tertiary),
+                    );
+                });
+            } else {
+                for event in &events {
+                    let row = ui
+                        .scope(|ui| {
+                            ui.set_width(ui.available_width());
+                            ui.horizontal(|ui| {
+                                ui.label(
+                                    RichText::new(event.time_label())
+                                        .size(13.0)
+                                        .color(p.accent_deep),
+                                );
+                                ui.label(
+                                    RichText::new(&event.title).size(15.0).color(p.text_primary),
+                                );
+                            });
+                        })
+                        .response;
+                    if ui
+                        .interact(row.rect, egui::Id::new(("sheet_event", event.id)), Sense::click())
+                        .clicked()
+                    {
+                        edit_event = Some(event.id);
+                    }
+                }
+            }
+
+            if let Some(almanac) = &info.almanac {
+                ui.add_space(8.0);
+                theme::divider(ui, p);
+                ui.add_space(6.0);
+                ui.horizontal(|ui| {
+                    ui.label(RichText::new("宜").size(12.0).color(p.mint_text));
+                    ui.label(
+                        RichText::new(almanac.yi.iter().take(5).cloned().collect::<Vec<_>>().join(" "))
+                            .size(12.5)
+                            .color(p.text_primary),
+                    );
+                });
+                ui.horizontal(|ui| {
+                    ui.label(RichText::new("忌").size(12.0).color(p.accent_deep));
+                    ui.label(
+                        RichText::new(almanac.ji.iter().take(5).cloned().collect::<Vec<_>>().join(" "))
+                            .size(12.5)
+                            .color(p.text_primary),
+                    );
+                });
+                ui.label(
+                    RichText::new(format!(
+                        "{} · {} · {}",
+                        almanac.zhi_shen.name, almanac.jian_chu, almanac.chong_sha
+                    ))
+                    .size(11.5)
+                    .color(p.text_tertiary),
+                );
+                if ui
+                    .add(
+                        egui::Button::new(
+                            RichText::new("完整黄历 ›").size(12.0).color(p.accent),
+                        )
+                        .frame(false),
+                    )
+                    .clicked()
+                {
+                    open_day = true;
+                }
+            }
+        });
+
+    sheet_ui.add_space(6.0);
+    let (button_rect, _) = sheet_ui.allocate_exact_size(
+        Vec2::new(sheet_ui.available_width(), 50.0),
+        Sense::hover(),
+    );
+    ui.painter()
+        .rect_filled(button_rect, CornerRadius::same(25), p.accent);
+    ui.painter().text(
+        button_rect.center(),
+        egui::Align2::CENTER_CENTER,
+        "＋ 添加日程",
+        theme::bold(16.0),
+        Color32::WHITE,
+    );
+    if ui
+        .interact(button_rect, egui::Id::new("sheet_add"), Sense::click())
+        .clicked()
+    {
+        add_event = true;
+    }
+
+    if close {
+        app.sheet_date = None;
+    }
+    if add_event {
+        app.editor = Some(crate::ui::editor::Editor::new(None, date));
+        app.sheet_date = None;
+        app.navigate(Route::Editor);
+    }
+    if open_day {
+        app.sheet_date = None;
         app.navigate(Route::Day(date));
     }
     if let Some(id) = edit_event {
         if let Some(event) = app.events.iter().find(|e| e.id == id) {
-            let editor = crate::ui::editor::Editor::new(Some(event), date);
-            app.editor = Some(editor);
+            app.editor = Some(crate::ui::editor::Editor::new(Some(event), date));
+            app.sheet_date = None;
             app.navigate(Route::Editor);
         }
     }
 }
 
 fn floating_add(app: &mut App, ui: &egui::Ui, p: &Palette) {
+    if app.sheet_date.is_some() {
+        return;
+    }
     let screen = ui.max_rect();
     let position = egui::pos2(screen.right() - 86.0, screen.bottom() - 96.0);
     let mut add = false;
@@ -346,15 +629,12 @@ fn floating_add(app: &mut App, ui: &egui::Ui, p: &Palette) {
         .order(egui::Order::Foreground)
         .show(ui.ctx(), |ui| {
             let (rect, response) = ui.allocate_exact_size(Vec2::splat(58.0), Sense::click());
-            let painter = ui.painter();
-            // Soft halo instead of a hard drop shadow.
-            painter.circle_filled(rect.center(), 34.0, p.accent_soft.gamma_multiply(0.55));
-            painter.circle_filled(rect.center(), 29.0, p.accent);
-            painter.text(
+            ui.painter().circle_filled(rect.center(), 29.0, p.accent);
+            ui.painter().text(
                 rect.center(),
                 egui::Align2::CENTER_CENTER,
                 "+",
-                theme::bold(28.0),
+                FontId::new(30.0, egui::FontFamily::Proportional),
                 Color32::WHITE,
             );
             if response.clicked() {

@@ -9,5 +9,6 @@ import android.widget.RemoteViews
  */
 class TodayWidget : MacaronWidgetProvider() {
 
-    override fun buildViews(context: Context): RemoteViews = WidgetRender.todayViews(context)
+    override fun buildViews(context: Context, appWidgetId: Int): RemoteViews =
+        WidgetRender.todayViews(context)
 }

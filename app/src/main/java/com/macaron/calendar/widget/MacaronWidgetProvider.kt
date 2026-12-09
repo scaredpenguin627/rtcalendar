@@ -16,7 +16,7 @@ import android.widget.RemoteViews
  */
 abstract class MacaronWidgetProvider : AppWidgetProvider() {
 
-    protected abstract fun buildViews(context: Context): RemoteViews
+    protected abstract fun buildViews(context: Context, appWidgetId: Int): RemoteViews
 
     override fun onUpdate(
         context: Context,
@@ -27,8 +27,9 @@ abstract class MacaronWidgetProvider : AppWidgetProvider() {
             WidgetRefresh.scheduleMidnight(context)
             return
         }
-        val views = buildViews(context)
-        appWidgetIds.forEach { id -> appWidgetManager.updateAppWidget(id, views) }
+        appWidgetIds.forEach { id ->
+            appWidgetManager.updateAppWidget(id, buildViews(context, id))
+        }
         WidgetRefresh.scheduleMidnight(context)
     }
 
@@ -51,6 +52,6 @@ abstract class MacaronWidgetProvider : AppWidgetProvider() {
 
     /** Redraws every placed instance of *this* provider, then re-arms midnight. */
     protected fun repaint(context: Context) {
-        WidgetRender.updateAll(context, javaClass) { buildViews(it) }
+        WidgetRender.updateAll(context, javaClass) { id -> buildViews(context, id) }
     }
 }

@@ -248,6 +248,20 @@ internal data class WidgetSettings(
 
 internal data class WidgetHoliday(val name: String, val off: Boolean)
 
+internal enum class SubjectKind { NONE, TERM, CHINESE, FOREIGN }
+
+/** Festivals from abroad; keep in sync with `calendar::FOREIGN_FESTIVALS`. */
+/** The 24 solar terms; they can also arrive through `festivals`. */
+internal val SOLAR_TERMS = setOf(
+    "立春", "雨水", "惊蛰", "春分", "清明", "谷雨", "立夏", "小满", "芒种", "夏至",
+    "小暑", "大暑", "立秋", "处暑", "白露", "秋分", "寒露", "霜降", "立冬", "小雪",
+    "大雪", "冬至", "小寒", "大寒",
+)
+
+internal val FOREIGN_FESTIVALS = setOf(
+    "情人节", "愚人节", "母亲节", "父亲节", "万圣节", "感恩节", "平安夜", "圣诞节", "复活节",
+)
+
 internal data class WidgetDayInfo(
     val day: Int,
     val epochDay: Long,
@@ -260,6 +274,17 @@ internal data class WidgetDayInfo(
 ) {
     /** A festival or solar term makes the second line accent-coloured. */
     val special: Boolean get() = festivals.isNotEmpty() || !solarTerm.isNullOrBlank()
+
+    /** Which colour the secondary line earns. */
+    val subjectKind: SubjectKind
+        get() = when {
+            festivals.any { it in SOLAR_TERMS } || (!solarTerm.isNullOrBlank() && festivals.isEmpty()) ->
+                SubjectKind.TERM
+            festivals.any { it in FOREIGN_FESTIVALS } -> SubjectKind.FOREIGN
+            festivals.isNotEmpty() -> SubjectKind.CHINESE
+            !solarTerm.isNullOrBlank() -> SubjectKind.TERM
+            else -> SubjectKind.NONE
+        }
 
     /** Festival first, then solar term, else the lunar day number. */
     val subject: String

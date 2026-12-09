@@ -130,19 +130,7 @@ pub fn screen(app: &mut App, ui: &mut egui::Ui, p: &Palette) {
         theme::section_label(ui, p, "节假日数据");
         theme::card(ui, p, |ui| {
             ui.horizontal(|ui| {
-                ui.vertical(|ui| {
-                    ui.label(
-                        RichText::new(if app.holiday_imported { "已导入" } else { "节假日" })
-                            .size(16.0)
-                            .color(p.text_primary),
-                    );
-                    let range = app.holiday_years().unwrap_or(2020..=2027);
-                    ui.label(
-                        RichText::new(format!("{}–{} · {} 天", range.start(), range.end(), app.holiday_count))
-                            .size(12.0)
-                            .color(p.text_tertiary),
-                    );
-                });
+                ui.label(RichText::new("节假日").size(16.0).color(p.text_primary));
                 ui.with_layout(egui::Layout::right_to_left(egui::Align::Center), |ui| {
                     if app.holiday_imported
                         && ui
@@ -153,13 +141,17 @@ pub fn screen(app: &mut App, ui: &mut egui::Ui, p: &Palette) {
                     }
                 });
             });
-            theme::divider(ui, p);
             ui.add_space(6.0);
-            let mut auto_update = app.settings.auto_update_holidays;
-            if theme::switch_row(ui, p, "每月自动更新", None, &mut auto_update) {
-                app.set_auto_update(auto_update);
-                changed = true;
-            }
+            ui.label(RichText::new("自动更新").size(13.0).color(p.text_tertiary));
+            ui.horizontal_wrapped(|ui| {
+                for (months, label) in [(0, "关闭"), (1, "每月"), (3, "每 3 月"), (6, "每半年"), (12, "每年")] {
+                    let selected = app.settings.holiday_update_months == months;
+                    if theme::pill(ui, p, label, selected).clicked() {
+                        app.set_holiday_interval(months);
+                        changed = true;
+                    }
+                }
+            });
             ui.horizontal(|ui| {
                 let last = app
                     .remote_meta
@@ -190,6 +182,18 @@ pub fn screen(app: &mut App, ui: &mut egui::Ui, p: &Palette) {
                     }
                 });
             });
+            // The file format is the one thing a user cannot guess.
+            ui.label(
+                RichText::new("JSON 数组，或每行「日期 名称 休/班」：")
+                    .size(11.5)
+                    .color(p.text_tertiary),
+            );
+            ui.label(
+                RichText::new("2027-01-01 元旦 休\n{\"date\":\"2027-01-01\",\"name\":\"元旦\",\"off\":true}")
+                    .size(11.0)
+                    .color(p.text_tertiary)
+                    .monospace(),
+            );
         });
 
         // ------------------------------------------------------ reminders

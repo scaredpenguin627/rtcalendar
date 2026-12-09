@@ -26,7 +26,6 @@ object WidgetRefresh {
     val PROVIDERS = listOf(
         MonthWidget::class.java.name,
         TodayWidget::class.java.name,
-        MiniWidget::class.java.name,
     )
 
     const val ACTION_MIDNIGHT_TICK = "com.macaron.calendar.widget.action.MIDNIGHT_TICK"

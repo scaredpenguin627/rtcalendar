@@ -44,6 +44,8 @@ pub struct App {
 
     pub route: Route,
     pub back_stack: Vec<Route>,
+    pub sheet_date: Option<Date>,
+    pub swipe_dx: f32,
     pub editor: Option<Editor>,
     pub confirm_delete: Option<i64>,
 
@@ -84,6 +86,8 @@ impl App {
             selected_day: None,
             route: Route::Calendar,
             back_stack: Vec::new(),
+            sheet_date: None,
+            swipe_dx: 0.0,
             editor: None,
             confirm_delete: None,
             toast: None,
@@ -353,6 +357,10 @@ impl App {
     /// Handles the Android back gesture. Returns false when the system should
     /// finish the activity (already at the calendar root).
     pub fn handle_back(&mut self) -> bool {
+        if self.sheet_date.is_some() {
+            self.sheet_date = None;
+            return true;
+        }
         if let Some(previous) = self.back_stack.pop() {
             if matches!(self.route, Route::Editor) {
                 self.editor = None;
@@ -371,7 +379,7 @@ impl App {
     }
 
     fn can_handle_back(&self) -> bool {
-        !self.back_stack.is_empty() || self.route != Route::Calendar
+        self.sheet_date.is_some() || !self.back_stack.is_empty() || self.route != Route::Calendar
     }
 
     // ---------------------------------------------------------------- toast
@@ -416,10 +424,13 @@ impl App {
         }
     }
 
-    pub fn set_auto_update(&mut self, on: bool) {
-        self.settings.auto_update_holidays = on;
+    /// `months` = 0 disables the refresh, otherwise 1/3/6/12.
+    pub fn set_holiday_interval(&mut self, months: i32) {
+        let months = months.clamp(0, 12);
+        self.settings.holiday_update_months = months;
+        self.settings.auto_update_holidays = months > 0;
         self.save_settings();
-        if on {
+        if months > 0 {
             self.maybe_update_holidays(true);
         }
     }

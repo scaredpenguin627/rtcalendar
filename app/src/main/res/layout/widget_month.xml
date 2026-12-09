@@ -178,6 +178,7 @@
                     android:orientation="vertical">
 
                     <LinearLayout
+        android:id="@+id/week_row_0"
                         android:layout_width="wrap_content"
                         android:layout_height="wrap_content"
                         android:baselineAligned="false"
@@ -605,6 +606,7 @@
                     android:orientation="vertical">
 
                     <LinearLayout
+        android:id="@+id/week_row_1"
                         android:layout_width="wrap_content"
                         android:layout_height="wrap_content"
                         android:baselineAligned="false"
@@ -1032,6 +1034,7 @@
                     android:orientation="vertical">
 
                     <LinearLayout
+        android:id="@+id/week_row_2"
                         android:layout_width="wrap_content"
                         android:layout_height="wrap_content"
                         android:baselineAligned="false"
@@ -1459,6 +1462,7 @@
                     android:orientation="vertical">
 
                     <LinearLayout
+        android:id="@+id/week_row_3"
                         android:layout_width="wrap_content"
                         android:layout_height="wrap_content"
                         android:baselineAligned="false"
@@ -1886,6 +1890,7 @@
                     android:orientation="vertical">
 
                     <LinearLayout
+        android:id="@+id/week_row_4"
                         android:layout_width="wrap_content"
                         android:layout_height="wrap_content"
                         android:baselineAligned="false"
@@ -2313,6 +2318,7 @@
                     android:orientation="vertical">
 
                     <LinearLayout
+        android:id="@+id/week_row_5"
                         android:layout_width="wrap_content"
                         android:layout_height="wrap_content"
                         android:baselineAligned="false"

@@ -14,7 +14,20 @@ import android.widget.RemoteViews
  */
 class MonthWidget : MacaronWidgetProvider() {
 
-    override fun buildViews(context: Context): RemoteViews = WidgetRender.monthViews(context)
+    /**
+     * One provider covers 2x2 to 4x4: the launcher reports how big the instance
+     * is, so a small one gets the compact grid instead of a second widget entry.
+     */
+    override fun buildViews(context: Context, appWidgetId: Int): RemoteViews {
+        val manager = android.appwidget.AppWidgetManager.getInstance(context)
+        val options = runCatching { manager.getAppWidgetOptions(appWidgetId) }.getOrNull()
+        val width = options?.getInt(android.appwidget.AppWidgetManager.OPTION_APPWIDGET_MIN_WIDTH) ?: 250
+        return if (width in 1..169) {
+            WidgetRender.miniViews(context)
+        } else {
+            WidgetRender.monthViews(context)
+        }
+    }
 
     override fun onReceive(context: Context, intent: Intent) {
         when (intent.action) {

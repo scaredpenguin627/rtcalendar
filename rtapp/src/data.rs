@@ -216,7 +216,10 @@ pub struct Settings {
     pub widget_alpha: i32,
     #[serde(rename = "themeMode", default = "system_mode")]
     pub theme_mode: String,
-    /// Keep the holiday calendar fresh from ChinaCalendar once a month.
+    /// Keep the holiday calendar fresh from ChinaCalendar. 0 = off,
+    /// otherwise the interval in months (1, 3, 6, 12).
+    #[serde(rename = "holidayUpdateMonths", default = "update_monthly")]
+    pub holiday_update_months: i32,
     #[serde(rename = "autoUpdateHolidays", default = "yes")]
     pub auto_update_holidays: bool,
 }
@@ -234,6 +237,10 @@ fn system_mode() -> String {
     "SYSTEM".to_owned()
 }
 
+fn update_monthly() -> i32 {
+    1
+}
+
 impl Default for Settings {
     fn default() -> Self {
         Settings {
@@ -244,6 +251,7 @@ impl Default for Settings {
             widget_style: "MACARON".to_owned(),
             widget_alpha: 100,
             theme_mode: "SYSTEM".to_owned(),
+            holiday_update_months: 1,
             auto_update_holidays: true,
         }
     }
