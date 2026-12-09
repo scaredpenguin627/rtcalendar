@@ -80,7 +80,7 @@
 
         <LinearLayout
             android:layout_width="match_parent"
-            android:layout_height="13dp"
+            android:layout_height="16dp"
             android:layout_marginTop="1dp"
             android:baselineAligned="false"
             android:orientation="horizontal">
@@ -92,8 +92,8 @@
                     android:gravity="center"
                     android:includeFontPadding="false"
                     android:maxLines="1"
-                    android:textColor="#FF9C9289"
-                    android:textSize="8sp" />
+                    android:textColor="#FF6B625A"
+                    android:textSize="9sp" />
                 <TextView
                     android:id="@+id/weekday_1"
                     android:layout_width="0dp"
@@ -102,8 +102,8 @@
                     android:gravity="center"
                     android:includeFontPadding="false"
                     android:maxLines="1"
-                    android:textColor="#FF9C9289"
-                    android:textSize="8sp" />
+                    android:textColor="#FF6B625A"
+                    android:textSize="9sp" />
                 <TextView
                     android:id="@+id/weekday_2"
                     android:layout_width="0dp"
@@ -112,8 +112,8 @@
                     android:gravity="center"
                     android:includeFontPadding="false"
                     android:maxLines="1"
-                    android:textColor="#FF9C9289"
-                    android:textSize="8sp" />
+                    android:textColor="#FF6B625A"
+                    android:textSize="9sp" />
                 <TextView
                     android:id="@+id/weekday_3"
                     android:layout_width="0dp"
@@ -122,8 +122,8 @@
                     android:gravity="center"
                     android:includeFontPadding="false"
                     android:maxLines="1"
-                    android:textColor="#FF9C9289"
-                    android:textSize="8sp" />
+                    android:textColor="#FF6B625A"
+                    android:textSize="9sp" />
                 <TextView
                     android:id="@+id/weekday_4"
                     android:layout_width="0dp"
@@ -132,8 +132,8 @@
                     android:gravity="center"
                     android:includeFontPadding="false"
                     android:maxLines="1"
-                    android:textColor="#FF9C9289"
-                    android:textSize="8sp" />
+                    android:textColor="#FF6B625A"
+                    android:textSize="9sp" />
                 <TextView
                     android:id="@+id/weekday_5"
                     android:layout_width="0dp"
@@ -142,8 +142,8 @@
                     android:gravity="center"
                     android:includeFontPadding="false"
                     android:maxLines="1"
-                    android:textColor="#FF9C9289"
-                    android:textSize="8sp" />
+                    android:textColor="#FF6B625A"
+                    android:textSize="9sp" />
                 <TextView
                     android:id="@+id/weekday_6"
                     android:layout_width="0dp"
@@ -152,8 +152,8 @@
                     android:gravity="center"
                     android:includeFontPadding="false"
                     android:maxLines="1"
-                    android:textColor="#FF9C9289"
-                    android:textSize="8sp" />
+                    android:textColor="#FF6B625A"
+                    android:textSize="9sp" />
         </LinearLayout>
 
         <LinearLayout
@@ -218,7 +218,7 @@
                         android:gravity="center"
                         android:includeFontPadding="false"
                         android:maxLines="1"
-                        android:textColor="#FF9C9289"
+                        android:textColor="#FF6B625A"
                         android:textSize="7.5sp" />
 
                     <ImageView
@@ -278,7 +278,7 @@
                         android:gravity="center"
                         android:includeFontPadding="false"
                         android:maxLines="1"
-                        android:textColor="#FF9C9289"
+                        android:textColor="#FF6B625A"
                         android:textSize="7.5sp" />
 
                     <ImageView
@@ -338,7 +338,7 @@
                         android:gravity="center"
                         android:includeFontPadding="false"
                         android:maxLines="1"
-                        android:textColor="#FF9C9289"
+                        android:textColor="#FF6B625A"
                         android:textSize="7.5sp" />
 
                     <ImageView
@@ -398,7 +398,7 @@
                         android:gravity="center"
                         android:includeFontPadding="false"
                         android:maxLines="1"
-                        android:textColor="#FF9C9289"
+                        android:textColor="#FF6B625A"
                         android:textSize="7.5sp" />
 
                     <ImageView
@@ -458,7 +458,7 @@
                         android:gravity="center"
                         android:includeFontPadding="false"
                         android:maxLines="1"
-                        android:textColor="#FF9C9289"
+                        android:textColor="#FF6B625A"
                         android:textSize="7.5sp" />
 
                     <ImageView
@@ -518,7 +518,7 @@
                         android:gravity="center"
                         android:includeFontPadding="false"
                         android:maxLines="1"
-                        android:textColor="#FF9C9289"
+                        android:textColor="#FF6B625A"
                         android:textSize="7.5sp" />
 
                     <ImageView
@@ -578,7 +578,7 @@
                         android:gravity="center"
                         android:includeFontPadding="false"
                         android:maxLines="1"
-                        android:textColor="#FF9C9289"
+                        android:textColor="#FF6B625A"
                         android:textSize="7.5sp" />
 
                     <ImageView
@@ -645,7 +645,7 @@
                         android:gravity="center"
                         android:includeFontPadding="false"
                         android:maxLines="1"
-                        android:textColor="#FF9C9289"
+                        android:textColor="#FF6B625A"
                         android:textSize="7.5sp" />
 
                     <ImageView
@@ -705,7 +705,7 @@
                         android:gravity="center"
                         android:includeFontPadding="false"
                         android:maxLines="1"
-                        android:textColor="#FF9C9289"
+                        android:textColor="#FF6B625A"
                         android:textSize="7.5sp" />
 
                     <ImageView
@@ -765,7 +765,7 @@
                         android:gravity="center"
                         android:includeFontPadding="false"
                         android:maxLines="1"
-                        android:textColor="#FF9C9289"
+                        android:textColor="#FF6B625A"
                         android:textSize="7.5sp" />
 
                     <ImageView
@@ -825,7 +825,7 @@
                         android:gravity="center"
                         android:includeFontPadding="false"
                         android:maxLines="1"
-                        android:textColor="#FF9C9289"
+                        android:textColor="#FF6B625A"
                         android:textSize="7.5sp" />
 
                     <ImageView
@@ -885,7 +885,7 @@
                         android:gravity="center"
                         android:includeFontPadding="false"
                         android:maxLines="1"
-                        android:textColor="#FF9C9289"
+                        android:textColor="#FF6B625A"
                         android:textSize="7.5sp" />
 
                     <ImageView
@@ -945,7 +945,7 @@
                         android:gravity="center"
                         android:includeFontPadding="false"
                         android:maxLines="1"
-                        android:textColor="#FF9C9289"
+                        android:textColor="#FF6B625A"
                         android:textSize="7.5sp" />
 
                     <ImageView
@@ -1005,7 +1005,7 @@
                         android:gravity="center"
                         android:includeFontPadding="false"
                         android:maxLines="1"
-                        android:textColor="#FF9C9289"
+                        android:textColor="#FF6B625A"
                         android:textSize="7.5sp" />
 
                     <ImageView
@@ -1072,7 +1072,7 @@
                         android:gravity="center"
                         android:includeFontPadding="false"
                         android:maxLines="1"
-                        android:textColor="#FF9C9289"
+                        android:textColor="#FF6B625A"
                         android:textSize="7.5sp" />
 
                     <ImageView
@@ -1132,7 +1132,7 @@
                         android:gravity="center"
                         android:includeFontPadding="false"
                         android:maxLines="1"
-                        android:textColor="#FF9C9289"
+                        android:textColor="#FF6B625A"
                         android:textSize="7.5sp" />
 
                     <ImageView
@@ -1192,7 +1192,7 @@
                         android:gravity="center"
                         android:includeFontPadding="false"
                         android:maxLines="1"
-                        android:textColor="#FF9C9289"
+                        android:textColor="#FF6B625A"
                         android:textSize="7.5sp" />
 
                     <ImageView
@@ -1252,7 +1252,7 @@
                         android:gravity="center"
                         android:includeFontPadding="false"
                         android:maxLines="1"
-                        android:textColor="#FF9C9289"
+                        android:textColor="#FF6B625A"
                         android:textSize="7.5sp" />
 
                     <ImageView
@@ -1312,7 +1312,7 @@
                         android:gravity="center"
                         android:includeFontPadding="false"
                         android:maxLines="1"
-                        android:textColor="#FF9C9289"
+                        android:textColor="#FF6B625A"
                         android:textSize="7.5sp" />
 
                     <ImageView
@@ -1372,7 +1372,7 @@
                         android:gravity="center"
                         android:includeFontPadding="false"
                         android:maxLines="1"
-                        android:textColor="#FF9C9289"
+                        android:textColor="#FF6B625A"
                         android:textSize="7.5sp" />
 
                     <ImageView
@@ -1432,7 +1432,7 @@
                         android:gravity="center"
                         android:includeFontPadding="false"
                         android:maxLines="1"
-                        android:textColor="#FF9C9289"
+                        android:textColor="#FF6B625A"
                         android:textSize="7.5sp" />
 
                     <ImageView
@@ -1499,7 +1499,7 @@
                         android:gravity="center"
                         android:includeFontPadding="false"
                         android:maxLines="1"
-                        android:textColor="#FF9C9289"
+                        android:textColor="#FF6B625A"
                         android:textSize="7.5sp" />
 
                     <ImageView
@@ -1559,7 +1559,7 @@
                         android:gravity="center"
                         android:includeFontPadding="false"
                         android:maxLines="1"
-                        android:textColor="#FF9C9289"
+                        android:textColor="#FF6B625A"
                         android:textSize="7.5sp" />
 
                     <ImageView
@@ -1619,7 +1619,7 @@
                         android:gravity="center"
                         android:includeFontPadding="false"
                         android:maxLines="1"
-                        android:textColor="#FF9C9289"
+                        android:textColor="#FF6B625A"
                         android:textSize="7.5sp" />
 
                     <ImageView
@@ -1679,7 +1679,7 @@
                         android:gravity="center"
                         android:includeFontPadding="false"
                         android:maxLines="1"
-                        android:textColor="#FF9C9289"
+                        android:textColor="#FF6B625A"
                         android:textSize="7.5sp" />
 
                     <ImageView
@@ -1739,7 +1739,7 @@
                         android:gravity="center"
                         android:includeFontPadding="false"
                         android:maxLines="1"
-                        android:textColor="#FF9C9289"
+                        android:textColor="#FF6B625A"
                         android:textSize="7.5sp" />
 
                     <ImageView
@@ -1799,7 +1799,7 @@
                         android:gravity="center"
                         android:includeFontPadding="false"
                         android:maxLines="1"
-                        android:textColor="#FF9C9289"
+                        android:textColor="#FF6B625A"
                         android:textSize="7.5sp" />
 
                     <ImageView
@@ -1859,7 +1859,7 @@
                         android:gravity="center"
                         android:includeFontPadding="false"
                         android:maxLines="1"
-                        android:textColor="#FF9C9289"
+                        android:textColor="#FF6B625A"
                         android:textSize="7.5sp" />
 
                     <ImageView
@@ -1926,7 +1926,7 @@
                         android:gravity="center"
                         android:includeFontPadding="false"
                         android:maxLines="1"
-                        android:textColor="#FF9C9289"
+                        android:textColor="#FF6B625A"
                         android:textSize="7.5sp" />
 
                     <ImageView
@@ -1986,7 +1986,7 @@
                         android:gravity="center"
                         android:includeFontPadding="false"
                         android:maxLines="1"
-                        android:textColor="#FF9C9289"
+                        android:textColor="#FF6B625A"
                         android:textSize="7.5sp" />
 
                     <ImageView
@@ -2046,7 +2046,7 @@
                         android:gravity="center"
                         android:includeFontPadding="false"
                         android:maxLines="1"
-                        android:textColor="#FF9C9289"
+                        android:textColor="#FF6B625A"
                         android:textSize="7.5sp" />
 
                     <ImageView
@@ -2106,7 +2106,7 @@
                         android:gravity="center"
                         android:includeFontPadding="false"
                         android:maxLines="1"
-                        android:textColor="#FF9C9289"
+                        android:textColor="#FF6B625A"
                         android:textSize="7.5sp" />
 
                     <ImageView
@@ -2166,7 +2166,7 @@
                         android:gravity="center"
                         android:includeFontPadding="false"
                         android:maxLines="1"
-                        android:textColor="#FF9C9289"
+                        android:textColor="#FF6B625A"
                         android:textSize="7.5sp" />
 
                     <ImageView
@@ -2226,7 +2226,7 @@
                         android:gravity="center"
                         android:includeFontPadding="false"
                         android:maxLines="1"
-                        android:textColor="#FF9C9289"
+                        android:textColor="#FF6B625A"
                         android:textSize="7.5sp" />
 
                     <ImageView
@@ -2286,7 +2286,7 @@
                         android:gravity="center"
                         android:includeFontPadding="false"
                         android:maxLines="1"
-                        android:textColor="#FF9C9289"
+                        android:textColor="#FF6B625A"
                         android:textSize="7.5sp" />
 
                     <ImageView
@@ -2353,7 +2353,7 @@
                         android:gravity="center"
                         android:includeFontPadding="false"
                         android:maxLines="1"
-                        android:textColor="#FF9C9289"
+                        android:textColor="#FF6B625A"
                         android:textSize="7.5sp" />
 
                     <ImageView
@@ -2413,7 +2413,7 @@
                         android:gravity="center"
                         android:includeFontPadding="false"
                         android:maxLines="1"
-                        android:textColor="#FF9C9289"
+                        android:textColor="#FF6B625A"
                         android:textSize="7.5sp" />
 
                     <ImageView
@@ -2473,7 +2473,7 @@
                         android:gravity="center"
                         android:includeFontPadding="false"
                         android:maxLines="1"
-                        android:textColor="#FF9C9289"
+                        android:textColor="#FF6B625A"
                         android:textSize="7.5sp" />
 
                     <ImageView
@@ -2533,7 +2533,7 @@
                         android:gravity="center"
                         android:includeFontPadding="false"
                         android:maxLines="1"
-                        android:textColor="#FF9C9289"
+                        android:textColor="#FF6B625A"
                         android:textSize="7.5sp" />
 
                     <ImageView
@@ -2593,7 +2593,7 @@
                         android:gravity="center"
                         android:includeFontPadding="false"
                         android:maxLines="1"
-                        android:textColor="#FF9C9289"
+                        android:textColor="#FF6B625A"
                         android:textSize="7.5sp" />
 
                     <ImageView
@@ -2653,7 +2653,7 @@
                         android:gravity="center"
                         android:includeFontPadding="false"
                         android:maxLines="1"
-                        android:textColor="#FF9C9289"
+                        android:textColor="#FF6B625A"
                         android:textSize="7.5sp" />
 
                     <ImageView
@@ -2713,7 +2713,7 @@
                         android:gravity="center"
                         android:includeFontPadding="false"
                         android:maxLines="1"
-                        android:textColor="#FF9C9289"
+                        android:textColor="#FF6B625A"
                         android:textSize="7.5sp" />
 
                     <ImageView

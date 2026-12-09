@@ -45,7 +45,7 @@
                     android:gravity="center"
                     android:includeFontPadding="false"
                     android:maxLines="1"
-                    android:textColor="#FF9C9289"
+                    android:textColor="#FF6B625A"
                     android:textSize="7.5sp" />
                 <TextView
                     android:id="@+id/mini_wd_1"
@@ -55,7 +55,7 @@
                     android:gravity="center"
                     android:includeFontPadding="false"
                     android:maxLines="1"
-                    android:textColor="#FF9C9289"
+                    android:textColor="#FF6B625A"
                     android:textSize="7.5sp" />
                 <TextView
                     android:id="@+id/mini_wd_2"
@@ -65,7 +65,7 @@
                     android:gravity="center"
                     android:includeFontPadding="false"
                     android:maxLines="1"
-                    android:textColor="#FF9C9289"
+                    android:textColor="#FF6B625A"
                     android:textSize="7.5sp" />
                 <TextView
                     android:id="@+id/mini_wd_3"
@@ -75,7 +75,7 @@
                     android:gravity="center"
                     android:includeFontPadding="false"
                     android:maxLines="1"
-                    android:textColor="#FF9C9289"
+                    android:textColor="#FF6B625A"
                     android:textSize="7.5sp" />
                 <TextView
                     android:id="@+id/mini_wd_4"
@@ -85,7 +85,7 @@
                     android:gravity="center"
                     android:includeFontPadding="false"
                     android:maxLines="1"
-                    android:textColor="#FF9C9289"
+                    android:textColor="#FF6B625A"
                     android:textSize="7.5sp" />
                 <TextView
                     android:id="@+id/mini_wd_5"
@@ -95,7 +95,7 @@
                     android:gravity="center"
                     android:includeFontPadding="false"
                     android:maxLines="1"
-                    android:textColor="#FF9C9289"
+                    android:textColor="#FF6B625A"
                     android:textSize="7.5sp" />
                 <TextView
                     android:id="@+id/mini_wd_6"
@@ -105,7 +105,7 @@
                     android:gravity="center"
                     android:includeFontPadding="false"
                     android:maxLines="1"
-                    android:textColor="#FF9C9289"
+                    android:textColor="#FF6B625A"
                     android:textSize="7.5sp" />
         </LinearLayout>
 
