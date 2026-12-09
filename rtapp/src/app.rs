@@ -88,21 +88,6 @@ pub struct App {
 
 impl App {
     pub fn new(cc: &eframe::CreationContext<'_>) -> Self {
-        if let Some(gl) = cc.gl.as_ref() {
-            unsafe {
-                use eframe::glow::HasContext as _;
-                let mut samples = [0i32];
-                gl.get_parameter_i32_slice(eframe::glow::SAMPLES, &mut samples);
-                let mut depth = [0i32];
-                gl.get_parameter_i32_slice(eframe::glow::DEPTH_BITS, &mut depth);
-                let mut stencil = [0i32];
-                gl.get_parameter_i32_slice(eframe::glow::STENCIL_BITS, &mut stencil);
-                log::warn!(
-                    "GL samples={} depth={} stencil={}",
-                    samples[0], depth[0], stencil[0]
-                );
-            }
-        }
         theme::install_fonts(&cc.egui_ctx);
         let store = Store::new();
         let settings = store.load_settings();
@@ -161,7 +146,9 @@ impl App {
         app.select_day(today);
         app.reschedule_reminders();
         app.write_widget_state();
-        platform::refresh_widgets();
+        // Broadcast the widget refresh once the first frame is up: rendering
+        // RemoteViews happens in this process and would stall the UI thread.
+        app.mark_widget_dirty();
         app
     }
 

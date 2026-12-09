@@ -161,8 +161,20 @@ fn grid(app: &mut App, ui: &mut egui::Ui, p: &Palette) {
         }
     }
     if resp.drag_stopped() {
-        let dir = if app.swipe_offset < 0.0 { 1 } else { -1 };
-        if app.swipe_offset.abs() > width * 0.22 {
+        // A short drag is enough now: either a fifth of the width, or a quick
+        // flick (the thumb barely moves). Dragging edge-to-edge is no longer
+        // required to change month.
+        let velocity = ui.ctx().input(|i| i.pointer.velocity().x);
+        let far = app.swipe_offset.abs() > width * 0.12;
+        let fling = velocity.abs() > 240.0;
+        let dir = if app.swipe_offset < -1.0 || velocity < -240.0 {
+            1
+        } else if app.swipe_offset > 1.0 || velocity > 240.0 {
+            -1
+        } else {
+            0
+        };
+        if (far || fling) && dir != 0 {
             app.swipe_target = if dir > 0 { -width } else { width };
             app.swipe_dir = dir;
         } else {
