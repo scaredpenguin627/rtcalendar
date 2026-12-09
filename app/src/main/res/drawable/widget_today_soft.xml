@@ -2,6 +2,6 @@
 <!-- "Today" cell of the 4x4 month widget: accentSoft pill. -->
 <shape xmlns:android="http://schemas.android.com/apk/res/android"
     android:shape="rectangle">
-    <solid android:color="#FFFBD9E3" />
+    <solid android:color="#FFFFDCE6" />
     <corners android:radius="8dp" />
 </shape>

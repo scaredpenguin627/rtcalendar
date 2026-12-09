@@ -1,10 +1,10 @@
 //! Event editor, including the repeat-rule state machine.
 
-use crate::app::{App, Route};
+use crate::app::App;
 use crate::civil::Date;
 use crate::data::{Event, RepeatRule};
 use crate::theme::{self, Palette};
-use eframe::egui::{self, RichText, Sense};
+use eframe::egui::{self, RichText};
 
 #[derive(Clone, Copy, PartialEq, Eq)]
 pub enum EndMode {
@@ -189,7 +189,11 @@ pub fn screen(app: &mut App, ui: &mut egui::Ui, p: &Palette) {
         cancel = true;
     }
     let can_save = !editor.title.trim().is_empty();
-    let save_color = if can_save { p.accent } else { p.text_tertiary };
+    let save_color = if can_save {
+        p.accent_deep
+    } else {
+        p.accent.linear_multiply(0.45)
+    };
     if ui
         .put(
             right_rect,
@@ -204,7 +208,7 @@ pub fn screen(app: &mut App, ui: &mut egui::Ui, p: &Palette) {
         row.center(),
         egui::Align2::CENTER_CENTER,
         if editor.id == 0 { "新建日程" } else { "编辑日程" },
-        egui::FontId::new(17.0, egui::FontFamily::Proportional),
+        theme::bold(17.0),
         p.text_primary,
     );
     ui.add_space(6.0);
@@ -268,16 +272,17 @@ pub fn screen(app: &mut App, ui: &mut egui::Ui, p: &Palette) {
                         ui.label(RichText::new("24 小时制").size(12.0).color(p.text_tertiary));
                     });
                     ui.with_layout(egui::Layout::right_to_left(egui::Align::Center), |ui| {
-                        if theme::circle_button(ui, p, "+", p.surface_sunken, p.accent).clicked() {
+                        if theme::circle_button(ui, p, "+", p.accent_container, p.accent_deep).clicked() {
                             editor.start_minute = (editor.start_minute + 30).rem_euclid(1440);
                         }
                         ui.label(
-                            RichText::new(format!("{:02}:{:02}", editor.start_minute / 60, editor.start_minute % 60))
-                                .size(24.0)
-                                .strong()
-                                .color(p.accent),
+                            theme::strong(
+                                format!("{:02}:{:02}", editor.start_minute / 60, editor.start_minute % 60),
+                                24.0,
+                                p.accent_deep,
+                            ),
                         );
-                        if theme::circle_button(ui, p, "-", p.surface_sunken, p.accent).clicked() {
+                        if theme::circle_button(ui, p, "-", p.accent_container, p.accent_deep).clicked() {
                             editor.start_minute = (editor.start_minute - 30).rem_euclid(1440);
                         }
                     });
@@ -326,10 +331,10 @@ pub fn screen(app: &mut App, ui: &mut egui::Ui, p: &Palette) {
                     ui.horizontal(|ui| {
                         ui.label(RichText::new(format!("每 {} {unit}", editor.interval)).size(15.0).color(p.text_primary));
                         ui.with_layout(egui::Layout::right_to_left(egui::Align::Center), |ui| {
-                            if theme::circle_button(ui, p, "+", p.surface_sunken, p.accent).clicked() {
+                            if theme::circle_button(ui, p, "+", p.accent_container, p.accent_deep).clicked() {
                                 editor.interval = (editor.interval + 1).min(99);
                             }
-                            if theme::circle_button(ui, p, "-", p.surface_sunken, p.accent).clicked() {
+                            if theme::circle_button(ui, p, "-", p.accent_container, p.accent_deep).clicked() {
                                 editor.interval = (editor.interval - 1).max(1);
                             }
                         });
@@ -354,10 +359,10 @@ pub fn screen(app: &mut App, ui: &mut egui::Ui, p: &Palette) {
                     ui.horizontal(|ui| {
                         ui.label(RichText::new(format!("每 {} 周", editor.interval)).size(13.0).color(p.text_secondary));
                         ui.with_layout(egui::Layout::right_to_left(egui::Align::Center), |ui| {
-                            if theme::circle_button(ui, p, "+", p.surface_sunken, p.accent).clicked() {
+                            if theme::circle_button(ui, p, "+", p.accent_container, p.accent_deep).clicked() {
                                 editor.interval = (editor.interval + 1).min(99);
                             }
-                            if theme::circle_button(ui, p, "-", p.surface_sunken, p.accent).clicked() {
+                            if theme::circle_button(ui, p, "-", p.accent_container, p.accent_deep).clicked() {
                                 editor.interval = (editor.interval - 1).max(1);
                             }
                         });
@@ -414,7 +419,7 @@ pub fn screen(app: &mut App, ui: &mut egui::Ui, p: &Palette) {
                     ui.horizontal(|ui| {
                         ui.label(RichText::new("重复次数").size(13.0).color(p.text_secondary));
                         ui.with_layout(egui::Layout::right_to_left(egui::Align::Center), |ui| {
-                            if theme::circle_button(ui, p, "+", p.surface_sunken, p.accent).clicked() {
+                            if theme::circle_button(ui, p, "+", p.accent_container, p.accent_deep).clicked() {
                                 editor.count = Some((editor.count.unwrap_or(1) + 1).min(999));
                             }
                             ui.label(
@@ -422,7 +427,7 @@ pub fn screen(app: &mut App, ui: &mut egui::Ui, p: &Palette) {
                                     .size(13.0)
                                     .color(p.text_primary),
                             );
-                            if theme::circle_button(ui, p, "-", p.surface_sunken, p.accent).clicked() {
+                            if theme::circle_button(ui, p, "-", p.accent_container, p.accent_deep).clicked() {
                                 editor.count = Some((editor.count.unwrap_or(1) - 1).max(1));
                             }
                         });

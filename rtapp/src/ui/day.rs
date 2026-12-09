@@ -30,31 +30,31 @@ pub fn screen(app: &mut App, ui: &mut egui::Ui, p: &Palette, date: Date) {
 
         theme::card(ui, p, |ui| {
             ui.horizontal(|ui| {
+                let is_today = date == app.today;
                 let (rect, _) = ui.allocate_exact_size(egui::Vec2::splat(64.0), Sense::hover());
                 ui.painter().rect_filled(
                     rect,
                     egui::CornerRadius::same(20),
-                    p.accent_soft,
+                    if is_today { p.accent } else { p.accent_soft },
                 );
                 ui.painter().text(
                     rect.center(),
                     egui::Align2::CENTER_CENTER,
                     date.day.to_string(),
-                    egui::FontId::new(28.0, egui::FontFamily::Proportional),
-                    p.accent_deep,
+                    theme::bold(30.0),
+                    if is_today { egui::Color32::WHITE } else { p.accent_deep },
                 );
                 ui.vertical(|ui| {
                     if info.ok {
-                        ui.label(
-                            RichText::new(if info.lunar.full.is_empty() {
+                        ui.label(theme::strong(
+                            if info.lunar.full.is_empty() {
                                 "农历".to_owned()
                             } else {
                                 format!("农历{}", info.lunar.full)
-                            })
-                            .size(17.0)
-                            .strong()
-                            .color(p.text_primary),
-                        );
+                            },
+                            17.0,
+                            p.text_primary,
+                        ));
                         ui.label(
                             RichText::new(format!(
                                 "{}{}年 · {}月 · {}日",
@@ -94,7 +94,7 @@ pub fn screen(app: &mut App, ui: &mut egui::Ui, p: &Palette, date: Date) {
                         } else {
                             (p.accent_container, p.work)
                         };
-                        theme::chip(ui, p, &label, fg, bg, 12.0);
+                        theme::chip(ui, p, &label, fg, bg, 12.0, true);
                     }
                 });
             }
@@ -110,7 +110,7 @@ pub fn screen(app: &mut App, ui: &mut egui::Ui, p: &Palette, date: Date) {
             });
 
             theme::card(ui, p, |ui| {
-                ui.label(RichText::new("黄历").size(16.0).strong().color(p.text_primary));
+                ui.label(theme::strong("黄历", 16.0, p.text_primary));
                 ui.add_space(6.0);
                 info_row(ui, p, "值神", &format!("{} · {}道", almanac.zhi_shen.name, almanac.zhi_shen.luck));
                 info_row(ui, p, "建除", &format!("{}日", almanac.jian_chu));
@@ -131,7 +131,7 @@ pub fn screen(app: &mut App, ui: &mut egui::Ui, p: &Palette, date: Date) {
         }
 
         theme::card(ui, p, |ui| {
-            ui.label(RichText::new("这一天的安排").size(16.0).strong().color(p.text_primary));
+            ui.label(theme::strong("这一天的安排", 16.0, p.text_primary));
             ui.add_space(6.0);
             if events.is_empty() {
                 ui.label(RichText::new("还没有安排").size(14.0).color(p.text_tertiary));
@@ -155,7 +155,7 @@ pub fn screen(app: &mut App, ui: &mut egui::Ui, p: &Palette, date: Date) {
                 }
             }
             ui.add_space(8.0);
-            if theme::pill(ui, p, "＋ 添加日程", true).clicked() {
+            if theme::action_pill(ui, p, "＋ 添加日程").clicked() {
                 add_event = true;
             }
         });
@@ -179,14 +179,14 @@ pub fn screen(app: &mut App, ui: &mut egui::Ui, p: &Palette, date: Date) {
 
 fn yi_ji_row(ui: &mut egui::Ui, p: &Palette, label: &str, items: &[String], bg: egui::Color32, fg: egui::Color32) {
     ui.horizontal_top(|ui| {
-        theme::chip(ui, p, label, fg, bg, 15.0);
+        theme::chip(ui, p, label, fg, bg, 15.0, true);
         ui.add_space(4.0);
         let text = if items.is_empty() {
             "诸事不宜".to_owned()
         } else {
             items.join("  ")
         };
-        ui.label(RichText::new(text).size(14.0).color(p.text_primary));
+        ui.label(RichText::new(text).size(14.5).color(p.text_primary));
     });
 }
 
@@ -197,19 +197,19 @@ fn info_row(ui: &mut egui::Ui, p: &Palette, label: &str, value: &str) {
     ui.horizontal_top(|ui| {
         ui.add_sized(
             egui::vec2(52.0, 18.0),
-            egui::Label::new(RichText::new(label).size(12.0).color(p.text_tertiary)),
+            egui::Label::new(RichText::new(label).size(12.5).color(p.text_secondary)),
         );
-        ui.label(RichText::new(value).size(13.0).color(p.text_primary));
+        ui.label(RichText::new(value).size(13.5).color(p.text_primary));
     });
 }
 
 fn gods(ui: &mut egui::Ui, p: &Palette, label: &str, items: &[String], bg: egui::Color32, fg: egui::Color32) {
     ui.add_space(6.0);
-    ui.label(RichText::new(label).size(12.0).color(p.text_tertiary));
+    ui.label(RichText::new(label).size(13.0).color(p.text_secondary));
     ui.add_space(2.0);
     ui.horizontal_wrapped(|ui| {
         for item in items {
-            theme::chip(ui, p, item, fg, bg, 11.5);
+            theme::chip(ui, p, item, fg, bg, 12.0, false);
         }
     });
 }

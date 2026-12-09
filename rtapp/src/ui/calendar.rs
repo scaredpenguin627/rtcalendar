@@ -3,7 +3,7 @@
 use crate::app::{App, Route, Cell};
 use crate::civil::Date;
 use crate::theme::{self, Palette};
-use eframe::egui::{self, Color32, CornerRadius, FontId, RichText, Sense, Vec2};
+use eframe::egui::{self, Color32, CornerRadius, FontId, RichText, Sense, Stroke, Vec2};
 
 pub fn screen(app: &mut App, ui: &mut egui::Ui, p: &Palette) {
     header(app, ui, p);
@@ -21,15 +21,14 @@ fn header(app: &mut App, ui: &mut egui::Ui, p: &Palette) {
             ui.horizontal(|ui| {
                 ui.label(
                     RichText::new(format!("{}年", app.month.year))
-                        .size(17.0)
+                        .size(16.0)
                         .color(p.text_secondary),
                 );
-                ui.label(
-                    RichText::new(format!("{}月", app.month.month))
-                        .size(40.0)
-                        .strong()
-                        .color(p.text_primary),
-                );
+                ui.label(theme::strong(
+                    format!("{}月", app.month.month),
+                    38.0,
+                    p.text_primary,
+                ));
             });
             if let Some(day) = &app.selected_day {
                 ui.label(
@@ -43,14 +42,14 @@ fn header(app: &mut App, ui: &mut egui::Ui, p: &Palette) {
             }
         });
         ui.with_layout(egui::Layout::right_to_left(egui::Align::Center), |ui| {
-            if theme::circle_button(ui, p, ">", p.lavender, p.text_secondary).clicked() {
+            if theme::circle_button(ui, p, ">", p.lavender_container, p.lavender_text).clicked() {
                 let next = app.month.first_of_month().add_months(1);
                 app.show_month(next);
             }
-            if theme::pill(ui, p, "今天", true).clicked() {
+            if theme::action_pill(ui, p, "今天").clicked() {
                 app.go_today();
             }
-            if theme::circle_button(ui, p, "<", p.lavender, p.text_secondary).clicked() {
+            if theme::circle_button(ui, p, "<", p.lavender_container, p.lavender_text).clicked() {
                 let previous = app.month.first_of_month().add_months(-1);
                 app.show_month(previous);
             }
@@ -71,12 +70,12 @@ fn weekday_row(app: &App, ui: &mut egui::Ui, p: &Palette) {
             } else {
                 index == 0 || index == 6
             };
-            let (rect, _) = ui.allocate_exact_size(Vec2::new(cell, 20.0), Sense::hover());
+            let (rect, _) = ui.allocate_exact_size(Vec2::new(cell, 22.0), Sense::hover());
             ui.painter().text(
                 rect.center(),
                 egui::Align2::CENTER_CENTER,
                 *label,
-                FontId::new(12.5, egui::FontFamily::Proportional),
+                FontId::new(13.0, egui::FontFamily::Proportional),
                 if weekend { p.weekend } else { p.text_secondary },
             );
         }
@@ -86,7 +85,7 @@ fn weekday_row(app: &App, ui: &mut egui::Ui, p: &Palette) {
 fn grid(app: &mut App, ui: &mut egui::Ui, p: &Palette) {
     let width = ui.available_width();
     let cell = width / 7.0;
-    let cell_height = 54.0;
+    let cell_height = 56.0;
     let mut clicked: Option<Date> = None;
     let settings = app.settings.clone();
     let today = app.today;
@@ -138,22 +137,28 @@ fn cell_widget(
     let is_today = cell.date == today;
     let painter = ui.painter();
 
-    if is_selected {
-        painter.rect_filled(rect.shrink2(Vec2::new(2.0, 2.0)), CornerRadius::same(14), p.accent_soft);
-    }
-
-    if !cell.in_month {
-        // Dim neighbouring months a little, but keep the cells tappable.
-        painter.rect_filled(rect, CornerRadius::same(12), p.background);
+    // Today is a solid accent block with a white number; any other selected
+    // day is a tinted block with an accent outline.
+    if is_today {
+        painter.rect_filled(rect.shrink2(Vec2::new(3.0, 3.0)), CornerRadius::same(14), p.accent);
+    } else if is_selected {
+        let inner = rect.shrink2(Vec2::new(3.0, 3.0));
+        painter.rect_filled(inner, CornerRadius::same(14), p.accent_container);
+        painter.rect_stroke(
+            inner,
+            CornerRadius::same(14),
+            Stroke::new(1.5, p.accent),
+            egui::StrokeKind::Inside,
+        );
     }
 
     let weekend = cell.date.is_weekend();
-    let number_color = if is_selected {
+    let number_color = if is_today {
+        Color32::WHITE
+    } else if is_selected {
         p.accent_deep
     } else if !cell.in_month {
         p.text_tertiary
-    } else if is_today {
-        p.accent
     } else if weekend {
         p.weekend
     } else {
@@ -161,23 +166,23 @@ fn cell_widget(
     };
 
     painter.text(
-        egui::pos2(rect.center().x - 5.0, rect.top() + 16.0),
+        egui::pos2(rect.center().x, rect.top() + 17.0),
         egui::Align2::CENTER_CENTER,
         cell.date.day.to_string(),
-        FontId::new(19.0, egui::FontFamily::Proportional),
+        theme::bold(19.0),
         number_color,
     );
 
-    // 休 / 班 badge
+    // 休 / 班 badge, parked in the top-right corner so the number stays centred.
     if settings.show_holiday {
         if let Some(holiday) = &cell.holiday {
             let (bg, fg) = if holiday.off {
                 (p.mint_container, p.mint_text)
             } else {
-                (p.accent_container, p.work)
+                (p.peach_container, p.peach_text)
             };
             let badge_rect = egui::Rect::from_min_size(
-                egui::pos2(rect.center().x + 9.0, rect.top() + 8.0),
+                egui::pos2(rect.right() - 21.0, rect.top() + 7.0),
                 Vec2::new(15.0, 13.0),
             );
             painter.rect_filled(badge_rect, CornerRadius::same(4), bg);
@@ -185,28 +190,43 @@ fn cell_widget(
                 badge_rect.center(),
                 egui::Align2::CENTER_CENTER,
                 if holiday.off { "休" } else { "班" },
-                FontId::new(9.0, egui::FontFamily::Proportional),
+                theme::bold(9.5),
                 fg,
             );
         }
     }
 
-    // Secondary line: festival > solar term > lunar day
-    if settings.show_lunar && cell.in_month {
+    // Secondary line: festival > solar term > lunar day. Neighbouring months
+    // keep their line too, dimmed, so a month boundary still reads as a date.
+    if settings.show_lunar {
         if let Some(day) = &cell.month_day {
-            let (text, color) = if let Some(festival) = day.festivals.first() {
-                (festival.clone(), p.accent_deep)
+            let (text, color, emphasised) = if let Some(festival) = day.festivals.first() {
+                (festival.clone(), p.accent_deep, true)
             } else if let Some(term) = &day.solar_term {
-                (term.clone(), p.lavender_text)
+                (term.clone(), p.lavender_text, true)
             } else {
-                (day.lunar_day_name.clone(), p.text_tertiary)
+                (day.lunar_day_name.clone(), p.text_secondary, false)
+            };
+            let (color, emphasised) = if is_today {
+                // The today cell is a solid accent block, so the line has to be
+                // white to stay readable on it.
+                (Color32::WHITE, emphasised)
+            } else if cell.in_month {
+                (color, emphasised)
+            } else {
+                (p.text_tertiary, false)
             };
             if !text.is_empty() {
+                let font = if emphasised {
+                    theme::bold(11.0)
+                } else {
+                    FontId::new(11.0, egui::FontFamily::Proportional)
+                };
                 painter.text(
-                    egui::pos2(rect.center().x, rect.top() + 36.0),
+                    egui::pos2(rect.center().x, rect.top() + 38.0),
                     egui::Align2::CENTER_CENTER,
                     text,
-                    FontId::new(10.0, egui::FontFamily::Proportional),
+                    font,
                     color,
                 );
             }
@@ -215,9 +235,9 @@ fn cell_widget(
 
     if settings.show_dots && cell.has_events {
         painter.circle_filled(
-            egui::pos2(rect.center().x, rect.bottom() - 8.0),
-            2.2,
-            p.accent,
+            egui::pos2(rect.center().x, rect.bottom() - 7.0),
+            2.4,
+            if is_today { Color32::WHITE } else { p.accent },
         );
     }
 }
@@ -231,20 +251,19 @@ fn selected_card(app: &mut App, ui: &mut egui::Ui, p: &Palette) {
 
     theme::card(ui, p, |ui| {
         ui.horizontal(|ui| {
-            ui.label(
-                RichText::new(format!("{}月{}日", date.month, date.day))
-                    .size(19.0)
-                    .strong()
-                    .color(p.text_primary),
-            );
+            ui.label(theme::strong(
+                format!("{}月{}日", date.month, date.day),
+                19.0,
+                p.text_primary,
+            ));
             ui.label(
                 RichText::new(date.weekday_label())
                     .size(14.0)
-                    .color(p.text_primary),
+                    .color(p.text_secondary),
             );
             ui.with_layout(egui::Layout::right_to_left(egui::Align::Center), |ui| {
                 if ui
-                    .add(egui::Button::new(RichText::new("查看").size(14.0).color(p.accent)).frame(false))
+                    .add(egui::Button::new(theme::strong("查看", 14.0, p.accent_deep)).frame(false))
                     .clicked()
                 {
                     open_detail = true;
@@ -267,18 +286,19 @@ fn selected_card(app: &mut App, ui: &mut egui::Ui, p: &Palette) {
                 }
             }
         }
-        ui.label(RichText::new(line).size(12.5).color(p.text_secondary));
+        ui.label(RichText::new(line).size(13.0).color(p.text_secondary));
         ui.add_space(8.0);
 
         if events.is_empty() {
             ui.label(RichText::new("这一天还没有安排").size(14.0).color(p.text_tertiary));
         } else {
             for event in events.iter().take(3) {
+                let (bar, _) = theme::event_tint(p, event.id);
                 let response = ui
                     .scope(|ui| {
                         ui.horizontal(|ui| {
                             let (dot, _) = ui.allocate_exact_size(Vec2::new(4.0, 28.0), Sense::hover());
-                            ui.painter().rect_filled(dot, CornerRadius::same(2), p.accent);
+                            ui.painter().rect_filled(dot, CornerRadius::same(2), bar);
                             ui.vertical(|ui| {
                                 ui.label(RichText::new(&event.title).size(15.0).color(p.text_primary));
                                 let mut sub = event.time_label();
@@ -286,7 +306,7 @@ fn selected_card(app: &mut App, ui: &mut egui::Ui, p: &Palette) {
                                     sub.push_str(" · ");
                                     sub.push_str(&event.repeat.summary());
                                 }
-                                ui.label(RichText::new(sub).size(11.5).color(p.text_tertiary));
+                                ui.label(RichText::new(sub).size(12.0).color(p.text_secondary));
                             });
                         });
                     })
@@ -319,12 +339,15 @@ fn floating_add(app: &mut App, ui: &egui::Ui, p: &Palette) {
         .order(egui::Order::Foreground)
         .show(ui.ctx(), |ui| {
             let (rect, response) = ui.allocate_exact_size(Vec2::splat(58.0), Sense::click());
-            ui.painter().circle_filled(rect.center(), 29.0, p.accent);
-            ui.painter().text(
+            let painter = ui.painter();
+            // Soft halo instead of a hard drop shadow.
+            painter.circle_filled(rect.center(), 34.0, p.accent_soft.gamma_multiply(0.55));
+            painter.circle_filled(rect.center(), 29.0, p.accent);
+            painter.text(
                 rect.center(),
                 egui::Align2::CENTER_CENTER,
                 "+",
-                FontId::new(30.0, egui::FontFamily::Proportional),
+                theme::bold(28.0),
                 Color32::WHITE,
             );
             if response.clicked() {

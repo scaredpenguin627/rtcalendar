@@ -57,12 +57,26 @@ pub fn screen(app: &mut App, ui: &mut egui::Ui, p: &Palette) {
                             *color,
                         );
                     }
+                    // The two dark previews are dark cards whatever the app
+                    // theme is, so their label has to be light to stay readable.
+                    let dark_card = matches!(mode, "DARK" | "BLACK");
+                    let label_color = if dark_card {
+                        egui::Color32::from_rgb(0xEC, 0xE8, 0xEE)
+                    } else if selected {
+                        p.accent_deep
+                    } else {
+                        p.text_secondary
+                    };
                     painter.text(
                         egui::pos2(rect.center().x, rect.top() + 42.0),
                         egui::Align2::CENTER_CENTER,
                         label,
-                        egui::FontId::new(12.0, egui::FontFamily::Proportional),
-                        if selected { p.accent_deep } else { p.text_secondary },
+                        if selected {
+                            theme::bold(12.5)
+                        } else {
+                            egui::FontId::new(12.5, egui::FontFamily::Proportional)
+                        },
+                        label_color,
                     );
                 }
             });
@@ -246,7 +260,7 @@ pub fn screen(app: &mut App, ui: &mut egui::Ui, p: &Palette) {
         // ----------------------------------------------------------- about
         theme::section_label(ui, p, "关于");
         theme::card(ui, p, |ui| {
-            ui.label(RichText::new("软糖日历").size(16.0).strong().color(p.text_primary));
+            ui.label(theme::strong("软糖日历", 16.0, p.text_primary));
             ui.label(
                 RichText::new(format!("v{} · 无广告 · 不联网", env!("CARGO_PKG_VERSION")))
                     .size(12.0)

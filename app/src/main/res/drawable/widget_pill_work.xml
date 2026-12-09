@@ -2,6 +2,6 @@
 <!-- "班" make-up workday badge. -->
 <shape xmlns:android="http://schemas.android.com/apk/res/android"
     android:shape="rectangle">
-    <solid android:color="#FFFBE7CF" />
+    <solid android:color="#FFFFE3D5" />
     <corners android:radius="999dp" />
 </shape>

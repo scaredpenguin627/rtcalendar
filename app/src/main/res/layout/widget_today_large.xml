@@ -27,7 +27,7 @@
             android:gravity="center"
             android:includeFontPadding="false"
             android:maxLines="1"
-            android:textColor="#FFE85C86"
+            android:textColor="#FFE86A93"
             android:textSize="56sp" />
 
         <LinearLayout
@@ -44,7 +44,7 @@
                 android:fontFamily="sans-serif-medium"
                 android:includeFontPadding="false"
                 android:maxLines="1"
-                android:textColor="#FF2E2A28"
+                android:textColor="#FF201D24"
                 android:textSize="15sp" />
 
             <TextView
@@ -54,7 +54,7 @@
                 android:layout_marginTop="3dp"
                 android:includeFontPadding="false"
                 android:maxLines="1"
-                android:textColor="#FF6B625A"
+                android:textColor="#FF5B5059"
                 android:textSize="12sp" />
 
             <TextView
@@ -64,7 +64,7 @@
                 android:layout_marginTop="4dp"
                 android:includeFontPadding="false"
                 android:maxLines="1"
-                android:textColor="#FFE85C86"
+                android:textColor="#FFE86A93"
                 android:textSize="12sp" />
         </LinearLayout>
     </LinearLayout>

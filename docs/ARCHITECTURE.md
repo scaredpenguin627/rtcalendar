@@ -69,7 +69,7 @@ rtapp/                        Rust 界面 crate（rtapp → librtapp.so）
   src/platform.rs             JNI 桥 + 状态栏 inset
   src/theme.rs                调色板、字体、卡片/胶囊/开关
   src/ui/{calendar,day,editor,settings,agenda}.rs
-  assets/NotoSansSC-Regular.otf  （OFL）
+  assets/NotoSansSC-{Regular,Bold}.otf  （OFL；egui 不合成粗体，粗体必须是独立字体文件）
 data/holidays.json            内置节假日（2020–2027，含官方通知链接）
 data/source/                  生成数据用的 ICS 原始文件
 docs/                         架构、平台桥、manifest 片段、研究资料

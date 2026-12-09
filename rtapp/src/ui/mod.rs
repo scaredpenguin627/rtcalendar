@@ -9,38 +9,123 @@ pub mod settings;
 use crate::app::{App, Route};
 use crate::civil::Date;
 use crate::theme::{self, Palette};
-use eframe::egui::{self, FontId, RichText, Sense, Vec2};
+use eframe::egui::{self, Color32, CornerRadius, FontId, RichText, Sense, Stroke, Vec2};
+
+/// Small line icons drawn by hand so the bottom bar does not depend on an
+/// icon font. `kind`: 0 = calendar, 1 = agenda, 2 = settings.
+fn nav_icon(painter: &egui::Painter, p: &Palette, center: egui::Pos2, kind: u8, color: Color32) {
+    let stroke = Stroke::new(1.8, color);
+    match kind {
+        0 => {
+            let rect = egui::Rect::from_center_size(center, Vec2::new(18.0, 16.0));
+            painter.rect_stroke(rect, CornerRadius::same(4), stroke, egui::StrokeKind::Inside);
+            painter.line_segment(
+                [
+                    egui::pos2(rect.left() + 1.0, rect.top() + 5.5),
+                    egui::pos2(rect.right() - 1.0, rect.top() + 5.5),
+                ],
+                stroke,
+            );
+            painter.line_segment(
+                [
+                    egui::pos2(rect.left() + 5.0, rect.top() - 2.5),
+                    egui::pos2(rect.left() + 5.0, rect.top() + 2.0),
+                ],
+                stroke,
+            );
+            painter.line_segment(
+                [
+                    egui::pos2(rect.right() - 5.0, rect.top() - 2.5),
+                    egui::pos2(rect.right() - 5.0, rect.top() + 2.0),
+                ],
+                stroke,
+            );
+            for i in 0..3 {
+                for j in 0..2 {
+                    painter.circle_filled(
+                        egui::pos2(rect.left() + 4.5 + i as f32 * 4.5, rect.top() + 9.5 + j as f32 * 3.5),
+                        1.1,
+                        color,
+                    );
+                }
+            }
+        }
+        1 => {
+            for j in 0..3 {
+                let y = center.y - 5.0 + j as f32 * 5.0;
+                painter.circle_filled(egui::pos2(center.x - 7.0, y), 1.5, color);
+                painter.line_segment(
+                    [egui::pos2(center.x - 3.0, y), egui::pos2(center.x + 8.0, y)],
+                    stroke,
+                );
+            }
+        }
+        _ => {
+            let knobs = [-3.0_f32, 3.0, -1.0];
+            for (j, knob) in knobs.iter().enumerate() {
+                let y = center.y - 5.0 + j as f32 * 5.0;
+                painter.line_segment(
+                    [egui::pos2(center.x - 8.0, y), egui::pos2(center.x + 8.0, y)],
+                    stroke,
+                );
+                let knob_center = egui::pos2(center.x + knob, y);
+                painter.circle_filled(knob_center, 2.8, p.surface);
+                painter.circle_stroke(knob_center, 2.8, stroke);
+            }
+        }
+    }
+}
 
 pub fn nav_bar(app: &mut App, ui: &mut egui::Ui, p: &Palette) {
+    theme::hairline(ui, p);
+    ui.add_space(6.0);
     let width = ui.available_width();
     let tab_width = width / 3.0;
     let mut clicked: Option<Route> = None;
     ui.horizontal(|ui| {
         ui.spacing_mut().item_spacing.x = 0.0;
-        for (route, label) in [
+        for (index, (route, label)) in [
             (Route::Calendar, "日历"),
             (Route::Agenda, "日程"),
             (Route::Settings, "设置"),
-        ] {
+        ]
+        .into_iter()
+        .enumerate()
+        {
             let selected = app.route == route;
-            let (rect, response) = ui.allocate_exact_size(Vec2::new(tab_width, 46.0), Sense::click());
+            let (rect, response) = ui.allocate_exact_size(Vec2::new(tab_width, 52.0), Sense::click());
             if response.clicked() {
                 clicked = Some(route.clone());
             }
             let painter = ui.painter();
             if selected {
                 painter.rect_filled(
-                    rect.shrink2(Vec2::new(tab_width * 0.18, 4.0)),
-                    egui::CornerRadius::same(16),
+                    rect.shrink2(Vec2::new(tab_width * 0.16, 2.0)),
+                    CornerRadius::same(16),
                     p.accent_soft,
                 );
             }
-            painter.text(
-                rect.center(),
-                egui::Align2::CENTER_CENTER,
-                label,
-                FontId::new(14.5, egui::FontFamily::Proportional),
-                if selected { p.accent_deep } else { p.text_tertiary },
+            let color = if selected { p.accent_deep } else { p.text_secondary };
+            nav_icon(
+                painter,
+                p,
+                egui::pos2(rect.center().x, rect.top() + 18.0),
+                index as u8,
+                color,
+            );
+            let galley = if selected {
+                painter.layout_no_wrap(label.to_owned(), theme::bold(13.0), color)
+            } else {
+                painter.layout_no_wrap(
+                    label.to_owned(),
+                    FontId::new(13.0, egui::FontFamily::Proportional),
+                    color,
+                )
+            };
+            painter.galley(
+                egui::pos2(rect.center().x - galley.size().x / 2.0, rect.top() + 32.0),
+                galley,
+                color,
             );
         }
     });
@@ -53,7 +138,7 @@ pub fn nav_bar(app: &mut App, ui: &mut egui::Ui, p: &Palette) {
 pub fn page_title(ui: &mut egui::Ui, p: &Palette, title: &str, subtitle: &str) {
     ui.add_space(6.0);
     ui.horizontal(|ui| {
-        ui.label(RichText::new(title).size(26.0).strong().color(p.text_primary));
+        ui.label(theme::strong(title, 26.0, p.text_primary));
         if !subtitle.is_empty() {
             ui.label(RichText::new(subtitle).size(13.0).color(p.text_secondary));
         }
@@ -64,13 +149,13 @@ pub fn page_title(ui: &mut egui::Ui, p: &Palette, title: &str, subtitle: &str) {
 pub fn back_row(ui: &mut egui::Ui, p: &Palette, title: &str, subtitle: &str) -> bool {
     let mut back = false;
     ui.horizontal(|ui| {
-        if theme::circle_button(ui, p, "<", p.lavender, p.text_secondary).clicked() {
+        if theme::circle_button(ui, p, "<", p.lavender_container, p.lavender_text).clicked() {
             back = true;
         }
         ui.vertical(|ui| {
-            ui.label(RichText::new(title).size(17.0).strong().color(p.text_primary));
+            ui.label(theme::strong(title, 17.0, p.text_primary));
             if !subtitle.is_empty() {
-                ui.label(RichText::new(subtitle).size(12.0).color(p.text_secondary));
+                ui.label(RichText::new(subtitle).size(12.5).color(p.text_secondary));
             }
         });
     });
@@ -81,15 +166,15 @@ pub fn back_row(ui: &mut egui::Ui, p: &Palette, title: &str, subtitle: &str) -> 
 pub fn date_picker(ui: &mut egui::Ui, p: &Palette, date: &mut Date, month: &mut Date) -> bool {
     let mut changed = false;
     ui.horizontal(|ui| {
-        if theme::circle_button(ui, p, "<", p.lavender, p.text_secondary).clicked() {
+        if theme::circle_button(ui, p, "<", p.lavender_container, p.lavender_text).clicked() {
             *month = month.first_of_month().add_months(-1);
         }
-        ui.label(
-            RichText::new(format!("{}年{}月", month.year, month.month))
-                .size(14.0)
-                .color(p.text_primary),
-        );
-        if theme::circle_button(ui, p, ">", p.lavender, p.text_secondary).clicked() {
+        ui.label(theme::strong(
+            format!("{}年{}月", month.year, month.month),
+            15.0,
+            p.text_primary,
+        ));
+        if theme::circle_button(ui, p, ">", p.lavender_container, p.lavender_text).clicked() {
             *month = month.first_of_month().add_months(1);
         }
     });
@@ -104,8 +189,8 @@ pub fn date_picker(ui: &mut egui::Ui, p: &Palette, date: &mut Date, month: &mut 
                 rect.center(),
                 egui::Align2::CENTER_CENTER,
                 label,
-                FontId::new(11.0, egui::FontFamily::Proportional),
-                p.text_tertiary,
+                FontId::new(12.0, egui::FontFamily::Proportional),
+                p.text_secondary,
             );
         }
     });
@@ -118,7 +203,7 @@ pub fn date_picker(ui: &mut egui::Ui, p: &Palette, date: &mut Date, month: &mut 
             for col in 0..7 {
                 let day = start.add_days((row * 7 + col) as i64);
                 let selected = day == *date;
-                let (rect, response) = ui.allocate_exact_size(Vec2::new(cell, 30.0), Sense::click());
+                let (rect, response) = ui.allocate_exact_size(Vec2::new(cell, 32.0), Sense::click());
                 if response.clicked() {
                     *date = day;
                     changed = true;
@@ -127,12 +212,12 @@ pub fn date_picker(ui: &mut egui::Ui, p: &Palette, date: &mut Date, month: &mut 
                 if selected {
                     painter.rect_filled(
                         rect.shrink2(Vec2::new(4.0, 2.0)),
-                        egui::CornerRadius::same(12),
-                        p.accent_soft,
+                        CornerRadius::same(12),
+                        p.accent,
                     );
                 }
                 let color = if selected {
-                    p.accent_deep
+                    Color32::WHITE
                 } else if day.month == month.month {
                     p.text_primary
                 } else {
@@ -142,7 +227,11 @@ pub fn date_picker(ui: &mut egui::Ui, p: &Palette, date: &mut Date, month: &mut 
                     rect.center(),
                     egui::Align2::CENTER_CENTER,
                     day.day.to_string(),
-                    FontId::new(13.0, egui::FontFamily::Proportional),
+                    if selected {
+                        theme::bold(13.5)
+                    } else {
+                        FontId::new(13.5, egui::FontFamily::Proportional)
+                    },
                     color,
                 );
             }

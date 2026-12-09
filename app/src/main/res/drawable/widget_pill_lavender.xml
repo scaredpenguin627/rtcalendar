@@ -2,6 +2,6 @@
 <!-- Round lavender button behind the month arrows. -->
 <shape xmlns:android="http://schemas.android.com/apk/res/android"
     android:shape="rectangle">
-    <solid android:color="#FFE9E4F7" />
+    <solid android:color="#FFE8E2FB" />
     <corners android:radius="999dp" />
 </shape>
