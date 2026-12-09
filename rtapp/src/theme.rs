@@ -171,8 +171,8 @@ pub fn strong(text: impl Into<String>, size: f32, color: Color32) -> RichText {
 }
 
 pub fn install_fonts(ctx: &egui::Context) {
-    const NOTO: &[u8] = include_bytes!("../assets/NotoSansSC-Regular.otf");
-    const NOTO_BOLD: &[u8] = include_bytes!("../assets/NotoSansSC-Bold.otf");
+    const NOTO: &[u8] = include_bytes!("../assets/NotoSansSC-Regular-subset.otf");
+    const NOTO_BOLD: &[u8] = include_bytes!("../assets/NotoSansSC-Bold-subset.otf");
     let mut fonts = egui::FontDefinitions::default();
     fonts
         .font_data

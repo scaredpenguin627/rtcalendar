@@ -65,6 +65,7 @@ pub struct App {
     pub last_style_mode: Option<Mode>,
     pub remote_meta: Option<data::RemoteMeta>,
     pub last_remote_poll: f64,
+    pub last_today_check: f64,
     pub remote_mtime: Option<std::time::SystemTime>,
     /// Widget state is rewritten at most once a second: writing three JSON
     /// files and broadcasting a widget refresh on every tap made the UI stall.
@@ -118,6 +119,7 @@ impl App {
             last_style_mode: None,
             remote_meta,
             last_remote_poll: 0.0,
+            last_today_check: 0.0,
             remote_mtime,
             widget_dirty: false,
             last_widget_write: 0.0,
@@ -618,6 +620,17 @@ impl eframe::App for App {
     /// per frame even when the window is hidden.
     fn logic(&mut self, ctx: &egui::Context, _frame: &mut eframe::Frame) {
         let now = now_seconds();
+        if now - self.last_today_check > 2.0 {
+            self.last_today_check = now;
+            let actual = Date::today();
+            if actual != self.today {
+                self.today = actual;
+                self.rebuild_month();
+                self.day_cache = None;
+                self.mark_widget_dirty();
+                ctx.request_repaint();
+            }
+        }
         if now - self.last_remote_poll > 5.0 {
             self.last_remote_poll = now;
             self.poll_remote_holidays();
@@ -637,6 +650,7 @@ impl eframe::App for App {
             self.last_style_mode = Some(self.mode());
         }
 
+        ctx.request_repaint_after(std::time::Duration::from_secs(20));
         if let Some((_, shown_at)) = self.toast.clone() {
             if now_seconds() - shown_at > 2.5 {
                 self.toast = None;

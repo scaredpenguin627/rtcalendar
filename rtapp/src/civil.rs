@@ -115,15 +115,14 @@ pub fn days_in_month(year: i32, month: u32) -> u32 {
     }
 }
 
-/// Local wall-clock days since the epoch. The platform gives us the timezone
-/// offset through the environment at startup; if it is unavailable we fall back
-/// to UTC (the calendar still works, only "today" may be off near midnight).
+/// Local wall-clock days since the epoch.
+///
+/// The offset comes from the JVM (milliseconds). It used to be read from a
+/// `TZ_OFFSET_MINUTES` environment variable that nobody ever set, so the app
+/// silently fell back to UTC: between 00:00 and 08:00 in Shanghai the calendar
+/// called the previous day "today".
 fn local_days_since_epoch(ms: i64) -> i64 {
-    let offset_minutes = std::env::var("TZ_OFFSET_MINUTES")
-        .ok()
-        .and_then(|v| v.parse::<i64>().ok())
-        .unwrap_or(0);
-    (ms + offset_minutes * 60_000).div_euclid(DAY_MS)
+    (ms + crate::platform::utc_offset_ms()).div_euclid(DAY_MS)
 }
 
 pub fn format_ymd(date: Date) -> String {

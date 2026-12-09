@@ -165,29 +165,28 @@ mod imp {
 
     /// Local UTC offset in milliseconds, from the JVM's default timezone.
     /// Cached: used for civil-date <-> instant conversion (reminders).
+    /// Local UTC offset in milliseconds, straight from the JVM default timezone.
+    /// Queried on demand (microseconds) so a timezone change is picked up at once.
     pub fn utc_offset_ms() -> i64 {
-        static CACHE: OnceLock<i64> = OnceLock::new();
-        *CACHE.get_or_init(|| {
-            with_env(|env| {
-                let tz = env
-                    .call_static_method(
-                        "java/util/TimeZone",
-                        "getDefault",
-                        "()Ljava/util/TimeZone;",
-                        &[],
-                    )?
-                    .l()?;
-                let now = std::time::SystemTime::now()
-                    .duration_since(std::time::UNIX_EPOCH)
-                    .map(|d| d.as_millis() as i64)
-                    .unwrap_or(0);
-                let offset = env
-                    .call_method(&tz, "getOffset", "(J)I", &[JValue::Long(now)])?
-                    .i()?;
-                Ok(offset as i64)
-            })
-            .unwrap_or(0)
+        with_env(|env| {
+            let tz = env
+                .call_static_method(
+                    "java/util/TimeZone",
+                    "getDefault",
+                    "()Ljava/util/TimeZone;",
+                    &[],
+                )?
+                .l()?;
+            let now = std::time::SystemTime::now()
+                .duration_since(std::time::UNIX_EPOCH)
+                .map(|d| d.as_millis() as i64)
+                .unwrap_or(0);
+            let offset = env
+                .call_method(&tz, "getOffset", "(J)I", &[JValue::Long(now)])?
+                .i()?;
+            Ok(offset as i64)
         })
+        .unwrap_or(0)
     }
 
     pub fn files_dir() -> std::path::PathBuf {

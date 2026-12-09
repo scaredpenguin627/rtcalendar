@@ -224,7 +224,10 @@ pub fn screen(app: &mut App, ui: &mut egui::Ui, p: &Palette) {
     );
     ui.add_space(6.0);
 
-    egui::ScrollArea::vertical().show(ui, |ui| {
+    let footer_height = if editor.id != 0 { 44.0 } else { 0.0 };
+    egui::ScrollArea::vertical()
+        .max_height(ui.available_height() - footer_height)
+        .show(ui, |ui| {
         // ------------------------------------------------------- title
         theme::card(ui, p, |ui| {
             ui.add(
@@ -470,25 +473,29 @@ pub fn screen(app: &mut App, ui: &mut egui::Ui, p: &Palette) {
             );
         });
 
-        if editor.id != 0 {
-            ui.add_space(4.0);
-            ui.vertical_centered(|ui| {
-                if ui
-                    .add(
-                        egui::Button::new(
-                            RichText::new("删除这条日程").size(14.0).color(p.weekend),
-                        )
-                        .frame(false),
-                    )
-                    .clicked()
-                {
-                    request_delete = true;
-                }
-            });
-        }
-
         ui.add_space(24.0);
     });
+
+    // 1.x keeps this entry at the bottom of the page; pinning it means it is
+    // reachable without hunting through the repeat/reminder sections.
+    if editor.id != 0 {
+        let area = ui.max_rect();
+        let footer = egui::Rect::from_min_max(
+            egui::pos2(area.left(), area.bottom() - footer_height),
+            area.max,
+        );
+        let button = egui::Rect::from_center_size(footer.center(), egui::vec2(170.0, 36.0));
+        if ui
+            .put(
+                button,
+                egui::Button::new(RichText::new("删除这条日程").size(14.0).color(p.weekend))
+                    .frame(false),
+            )
+            .clicked()
+        {
+            request_delete = true;
+        }
+    }
 
     if request_delete {
         app.ask_delete(editor.id, true);
