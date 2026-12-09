@@ -1,0 +1,6 @@
+{
+  "schema": 2,
+  "note": "占位文件：正式数据由 data/holidays.json 经 scripts/sync-holidays.ps1 生成",
+  "source": "内置数据尚未同步",
+  "entries": []
+}

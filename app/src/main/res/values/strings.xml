@@ -1,0 +1,12 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="app_name">软糖日历</string>
+
+    <!-- Home-screen widgets: picker name + description (API 31+ shows the description) -->
+    <string name="widget_month_label">软糖月历</string>
+    <string name="widget_month_desc">农历、节气、休班、日程圆点，可翻月</string>
+    <string name="widget_today_label">软糖今日</string>
+    <string name="widget_today_desc">农历、节日与今天的日程</string>
+    <string name="widget_mini_label">软糖迷你月历</string>
+    <string name="widget_mini_desc">2×2 迷你月历，一眼看完整月</string>
+</resources>

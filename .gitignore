@@ -1,0 +1,37 @@
+# Gradle
+.gradle/
+build/
+!gradle/wrapper/gradle-wrapper.jar
+
+# Local machine config
+local.properties
+keystore.properties
+keystore/
+
+# Rust
+core/target/
+**/*.rs.bk
+
+# Old-app baseline (APK + decompile artefacts, never committed)
+baseline/
+
+# IDE
+.idea/
+*.iml
+.DS_Store
+captures/
+
+# Logs
+*.log
+
+# Kotlin compiler sessions
+.kotlin/
+
+# Rust build output copied in
+app/src/main/jniLibs/
+
+# Rust build trees (both crates)
+target/
+rtapp/target/
+core/target/
+
