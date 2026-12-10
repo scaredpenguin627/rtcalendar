@@ -242,79 +242,104 @@ pub fn date_picker(ui: &mut egui::Ui, p: &Palette, date: &mut Date, month: &mut 
 
 /// The 1.x delete confirmation: a Material dialog with the event title in
 /// 「」 and 取消 / 删除 at the bottom right.
+///
+/// Geometry and colours are measured from the 1.1.0 dialog on a Pixel 10a
+/// (2.625 px/dp): a 276 x 191 dp card in the M3 surfaceContainerHigh tone
+/// (#ECE6F0) under a 60% black scrim, centred 16 dp below the window centre;
+/// title 24sp #3A3339, body 14sp #8A7F88, and two 14sp text buttons 24 dp
+/// from the right edge, 27 dp from the bottom, 12 dp apart. A long title
+/// wraps and the card grows, exactly like the original.
 pub fn delete_dialog(app: &mut App, ui: &mut egui::Ui, p: &Palette) {
     let Some(target) = app.pending_delete.clone() else {
         return;
     };
-    let screen = ui.max_rect();
-    let dim = ui.interact(screen, egui::Id::new("delete_scrim"), Sense::click());
+    let window = ui.max_rect();
+    let dim = ui.interact(window, egui::Id::new("delete_scrim"), Sense::click());
     ui.painter()
-        .rect_filled(screen, egui::CornerRadius::ZERO, egui::Color32::from_black_alpha(153));
+        .rect_filled(window, egui::CornerRadius::ZERO, egui::Color32::from_black_alpha(153));
 
-    let width = 280.0f32.min(screen.width() - 40.0);
-    let card = egui::Rect::from_center_size(
-        egui::pos2(screen.center().x, screen.center().y - 24.0),
-        egui::vec2(width, 196.0),
-    );
-    // 1.x uses the M3 surfaceContainerHigh tone (#ECE6F0 in light mode).
     let dark = (p.background.r() as u32 + p.background.g() as u32 + p.background.b() as u32) < 300;
     let card_bg = if dark {
         egui::Color32::from_rgb(0x2E, 0x28, 0x33)
     } else {
         egui::Color32::from_rgb(0xEC, 0xE6, 0xF0)
     };
-    ui.painter().rect_filled(card, egui::CornerRadius::same(28), card_bg);
+    let (title_color, body_color) = if dark {
+        (p.text_primary, p.text_secondary)
+    } else {
+        (
+            egui::Color32::from_rgb(0x3A, 0x33, 0x39),
+            egui::Color32::from_rgb(0x8A, 0x7F, 0x88),
+        )
+    };
 
-    let mut body = ui.new_child(
-        egui::UiBuilder::new()
-            .max_rect(card.shrink2(egui::vec2(24.0, 22.0)))
-            .layout(egui::Layout::top_down(egui::Align::Min)),
+    // Lay the text out first: its height decides how tall the card has to be.
+    let width = 276.0f32.min(window.width() - 40.0);
+    let title = ui.painter().layout_no_wrap(
+        "删除这条日程？".to_owned(),
+        FontId::new(24.0, egui::FontFamily::Proportional),
+        title_color,
     );
-    body.set_width(card.width() - 48.0);
-    body.label(
-        RichText::new("删除这条日程？")
-            .size(24.0)
-            .color(p.text_primary),
+    let body = ui.painter().layout(
+        format!("「{}」删除后无法恢复。", target.title),
+        FontId::new(14.0, egui::FontFamily::Proportional),
+        body_color,
+        width - 48.0,
     );
-    body.add_space(10.0);
-    body.label(
-        RichText::new(format!("「{}」删除后无法恢复。", target.title))
-            .size(14.0)
-            .color(p.text_secondary),
+    let title_height = title.size().y;
+    let text_bottom = 25.0 + title_height + 15.0 + body.size().y;
+    let height = (text_bottom + 20.0 + 40.0 + 27.0).max(191.0);
+    let card = egui::Rect::from_center_size(
+        egui::pos2(window.center().x, window.center().y + 16.0),
+        egui::vec2(width, height),
+    );
+    ui.painter().rect_filled(card, egui::CornerRadius::same(28), card_bg);
+    ui.painter()
+        .galley(egui::pos2(card.left() + 24.0, card.top() + 25.0), title, title_color);
+    ui.painter().galley(
+        egui::pos2(card.left() + 24.0, card.top() + 25.0 + title_height + 15.0),
+        body,
+        body_color,
     );
 
     // Swallow clicks on the card itself, then the two text buttons on top.
     let _ = ui.interact(card, egui::Id::new("delete_card"), Sense::click());
-    let button_y = card.bottom() - 46.0;
+    let button_size = egui::vec2(54.0, 40.0);
     let delete_rect = egui::Rect::from_min_size(
-        egui::pos2(card.right() - 24.0 - 40.0, button_y),
-        egui::vec2(40.0, 30.0),
+        egui::pos2(
+            card.right() - 24.0 - button_size.x,
+            card.bottom() - 27.0 - button_size.y,
+        ),
+        button_size,
     );
     let cancel_rect = egui::Rect::from_min_size(
-        egui::pos2(delete_rect.left() - 12.0 - 40.0, button_y),
-        egui::vec2(40.0, 30.0),
+        egui::pos2(delete_rect.left() - 12.0 - button_size.x, delete_rect.top()),
+        button_size,
+    );
+    let button_font = FontId::new(14.0, egui::FontFamily::Proportional);
+    ui.painter().text(
+        delete_rect.center(),
+        egui::Align2::CENTER_CENTER,
+        "删除",
+        button_font.clone(),
+        egui::Color32::from_rgb(0xE5, 0x48, 0x4D),
+    );
+    ui.painter().text(
+        cancel_rect.center(),
+        egui::Align2::CENTER_CENTER,
+        "取消",
+        button_font,
+        p.accent,
     );
     if ui
-        .put(
-            delete_rect,
-            egui::Button::new(
-                RichText::new("删除")
-                    .size(15.0)
-                    .color(egui::Color32::from_rgb(0xE5, 0x48, 0x4D)),
-            )
-            .frame(false),
-        )
+        .interact(delete_rect, egui::Id::new("delete_confirm"), Sense::click())
         .clicked()
     {
         app.perform_delete();
         return;
     }
     if ui
-        .put(
-            cancel_rect,
-            egui::Button::new(RichText::new("取消").size(15.0).color(p.accent))
-                .frame(false),
-        )
+        .interact(cancel_rect, egui::Id::new("delete_cancel"), Sense::click())
         .clicked()
         || dim.clicked()
     {

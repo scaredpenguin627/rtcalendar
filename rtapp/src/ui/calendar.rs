@@ -584,8 +584,23 @@ fn day_sheet(app: &mut App, ui: &mut egui::Ui, p: &Palette, date: Date) {
                                         .size(13.0)
                                         .color(p.accent_deep),
                                 );
-                                ui.label(
-                                    RichText::new(&event.title).size(15.0).color(p.text_primary),
+                                // Keep the row inside the sheet: a long title is
+                                // cut with an ellipsis instead of pushing the
+                                // trash bin off-screen.
+                                let title_width = (ui.available_width() - 38.0).max(40.0);
+                                ui.allocate_ui_with_layout(
+                                    egui::vec2(title_width, ui.spacing().interact_size.y),
+                                    egui::Layout::left_to_right(egui::Align::Center),
+                                    |ui| {
+                                        ui.add(
+                                            egui::Label::new(
+                                                RichText::new(&event.title)
+                                                    .size(15.0)
+                                                    .color(p.text_primary),
+                                            )
+                                            .truncate(),
+                                        );
+                                    },
                                 );
                             });
                         })

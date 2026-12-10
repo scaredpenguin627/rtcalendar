@@ -4,7 +4,7 @@ use crate::app::App;
 use crate::civil::Date;
 use crate::data::{Event, RepeatRule};
 use crate::theme::{self, Palette};
-use eframe::egui::{self, RichText, Sense};
+use eframe::egui::{self, RichText};
 
 #[derive(Clone, Copy, PartialEq, Eq)]
 pub enum EndMode {
@@ -177,7 +177,6 @@ pub fn screen(app: &mut App, ui: &mut egui::Ui, p: &Palette) {
     // 黄历 of the picked date: App caches it, so this is a lookup after the
     // first frame instead of a full lunar+almanac computation every frame.
     let (date_info, _) = app.day_data(editor.date);
-    let mut delete = false;
 
     // ---------------------------------------------------------- top bar
     ui.add_space(4.0);
@@ -322,13 +321,6 @@ pub fn screen(app: &mut App, ui: &mut egui::Ui, p: &Palette) {
                     editor.kind = kind.to_owned();
                     if kind == "WEEKLY" && editor.weekdays.is_empty() {
                         editor.weekdays = vec![editor.date.weekday()];
-                    }
-                    if kind == "LUNAR_YEARLY" && editor.lunar_month.is_none() {
-                        let info = rtcore::api::day_info(editor.date.year, editor.date.month, editor.date.day);
-                        if info.ok {
-                            editor.lunar_month = Some(info.lunar.month);
-                            editor.lunar_day = Some(info.lunar.day);
-                        }
                     }
                 }
             }
@@ -555,12 +547,6 @@ pub fn screen(app: &mut App, ui: &mut egui::Ui, p: &Palette) {
         let event = editor.to_event();
         app.editor = None;
         app.upsert_event(event);
-        app.back();
-        return;
-    }
-    if delete {
-        app.editor = None;
-        app.delete_event(editor.id);
         app.back();
         return;
     }
