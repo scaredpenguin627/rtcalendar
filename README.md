@@ -1,6 +1,6 @@
 # 软糖日历 · Macaron Calendar 2.0
 
-改编自软糖日历 v1.1.0，原应用下载网址为：wwbqr.lanzn.com/ilBrA4fj04le?ebtp2&error=time?p。密码：44kg。未获得原作者授权许可，侵删。
+改编自软糖日历 v1.1.0，原应用下载网址为：wwbqr.lanzn.com/iIBrA4fj04le?ebtp2&error=time?p。密码：44kg。未获得原作者授权许可，侵删。
 
 一个离线、无广告、无网络权限的中文日历 App：农历、24 节气、**黄历宜忌**、
 **重复日程提醒**、可换透明度的**桌面小组件**。
