@@ -145,7 +145,7 @@ pub fn screen(app: &mut App, ui: &mut egui::Ui, p: &Palette, date: Date) {
                                         .size(13.0)
                                         .color(p.accent),
                                 );
-                                ui.label(RichText::new(&event.title).size(15.0).color(p.text_primary));
+                                crate::ui::title_label(ui, &event.title, 15.0, p.text_primary, 0.0);
                             });
                         })
                         .response;

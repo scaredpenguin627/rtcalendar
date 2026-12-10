@@ -432,7 +432,7 @@ fn selected_card(app: &mut App, ui: &mut egui::Ui, p: &Palette) {
                             let (dot, _) = ui.allocate_exact_size(Vec2::new(4.0, 28.0), Sense::hover());
                             ui.painter().rect_filled(dot, CornerRadius::same(2), p.accent);
                             ui.vertical(|ui| {
-                                ui.label(RichText::new(&event.title).size(15.0).color(p.text_primary));
+                                crate::ui::title_label(ui, &event.title, 15.0, p.text_primary, 0.0);
                                 let mut sub = event.time_label();
                                 if event.repeat.is_repeating() {
                                     sub.push_str(" · ");
@@ -587,21 +587,7 @@ fn day_sheet(app: &mut App, ui: &mut egui::Ui, p: &Palette, date: Date) {
                                 // Keep the row inside the sheet: a long title is
                                 // cut with an ellipsis instead of pushing the
                                 // trash bin off-screen.
-                                let title_width = (ui.available_width() - 38.0).max(40.0);
-                                ui.allocate_ui_with_layout(
-                                    egui::vec2(title_width, ui.spacing().interact_size.y),
-                                    egui::Layout::left_to_right(egui::Align::Center),
-                                    |ui| {
-                                        ui.add(
-                                            egui::Label::new(
-                                                RichText::new(&event.title)
-                                                    .size(15.0)
-                                                    .color(p.text_primary),
-                                            )
-                                            .truncate(),
-                                        );
-                                    },
-                                );
+                                crate::ui::title_label(ui, &event.title, 15.0, p.text_primary, 38.0);
                             });
                         })
                         .response;

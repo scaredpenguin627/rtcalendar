@@ -162,6 +162,22 @@ pub fn back_row(ui: &mut egui::Ui, p: &Palette, title: &str, subtitle: &str) -> 
     back
 }
 
+/// A single-line title that never grows past the space left on its row.
+///
+/// `reserve` keeps that many points free for whatever sits to the right of
+/// the title (the trash bin in the day sheet). A title that does not fit is
+/// cut with an ellipsis instead of pushing the rest of the row off-screen.
+pub fn title_label(ui: &mut egui::Ui, text: &str, size: f32, color: Color32, reserve: f32) {
+    let width = (ui.available_width() - reserve).max(40.0);
+    ui.allocate_ui_with_layout(
+        Vec2::new(width, ui.spacing().interact_size.y),
+        egui::Layout::left_to_right(egui::Align::Center),
+        |ui| {
+            ui.add(egui::Label::new(RichText::new(text).size(size).color(color)).truncate());
+        },
+    );
+}
+
 /// Compact month grid used by the date picker popups.
 pub fn date_picker(ui: &mut egui::Ui, p: &Palette, date: &mut Date, month: &mut Date) -> bool {
     let mut changed = false;

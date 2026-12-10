@@ -87,7 +87,7 @@ pub fn screen(app: &mut App, ui: &mut egui::Ui, p: &Palette) {
                                 ),
                             );
                             ui.vertical(|ui| {
-                                ui.label(RichText::new(&event.title).size(15.5).color(p.text_primary));
+                                crate::ui::title_label(ui, &event.title, 15.5, p.text_primary, 0.0);
                                 let mut sub = event.repeat.summary();
                                 if event.reminder_minutes.is_some() {
                                     sub.push_str(" · ");
