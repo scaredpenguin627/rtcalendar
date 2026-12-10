@@ -2,9 +2,7 @@
 <resources>
     <string name="app_name">软糖日历</string>
 
-    <!-- Home-screen widgets: picker name + description (API 31+ shows the description) -->
+    <!-- Home-screen widgets: picker name (the preview image carries the rest) -->
     <string name="widget_month_label">软糖月历</string>
-    <string name="widget_month_desc">农历、节气、休班与日程圆点，可缩到 2×2</string>
     <string name="widget_today_label">软糖今日</string>
-    <string name="widget_today_desc">大号今天、农历与本周</string>
 </resources>

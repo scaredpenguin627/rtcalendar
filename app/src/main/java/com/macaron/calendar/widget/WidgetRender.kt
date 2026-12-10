@@ -5,6 +5,8 @@ import android.appwidget.AppWidgetManager
 import android.content.ComponentName
 import android.content.Context
 import android.content.Intent
+import android.content.res.ColorStateList
+import android.os.Build
 import android.util.TypedValue
 import android.view.View
 import android.widget.RemoteViews
@@ -24,7 +26,9 @@ import java.time.YearMonth
  *   faded by `widgetAlpha`, so text is never translucent and the rounded
  *   corners keep their shape;
  * * a month grid always has 42 fixed cells, so a six-week month fits;
- * * `epochDay` is the key for "today" and for event dots.
+ * * `epochDay` is the key for "today" and for event dots;
+ * * every colour comes from [WidgetPalette], so the widgets take the wallpaper
+ *   palette on Android 12+ and keep the macaron colours below it.
  */
 internal object WidgetRender {
 
@@ -56,6 +60,7 @@ internal object WidgetRender {
         val state = WidgetState(context)
         val settings = state.settings
         val large = settings.large
+        val palette = WidgetPalette.of(context)
         val views = RemoteViews(context.packageName, R.layout.widget_month)
 
         val offset = WidgetOffsetStore.read(context)
@@ -89,9 +94,18 @@ internal object WidgetRender {
         views.setTextViewText(R.id.month_title, monthTitle(month, offset))
         views.setTextColor(
             R.id.month_title,
-            if (offset == 0) WidgetPalette.TEXT_PRIMARY else WidgetPalette.TEXT_SECONDARY,
+            if (offset == 0) palette.textPrimary else palette.textSecondary,
         )
         views.setViewVisibility(R.id.today_reset, if (offset == 0) View.GONE else View.VISIBLE)
+
+        // The arrows and the 今 chip carry their colours in the layout, so a
+        // wallpaper palette has to repaint them here.
+        views.setTextColor(R.id.prev_month, palette.arrowText)
+        views.setTextColor(R.id.next_month, palette.arrowText)
+        views.setTextColor(R.id.today_reset, palette.restText)
+        views.tintBackground(R.id.prev_month, palette.arrowBackground)
+        views.tintBackground(R.id.next_month, palette.arrowBackground)
+        views.tintBackground(R.id.today_reset, palette.restBackground)
 
         val labels = weekdayLabels(settings.weekStartMonday)
         WidgetIds.monthWeekday.forEachIndexed { column, id ->
@@ -99,9 +113,9 @@ internal object WidgetRender {
             views.setTextColor(
                 id,
                 if (isWeekendColumn(column, settings.weekStartMonday)) {
-                    WidgetPalette.WEEKEND
+                    palette.weekend
                 } else {
-                    WidgetPalette.TEXT_SECONDARY
+                    palette.textSecondary
                 },
             )
         }
@@ -139,11 +153,11 @@ internal object WidgetRender {
             views.setTextColor(
                 dateId,
                 when {
-                    isToday -> WidgetPalette.WHITE
+                    isToday -> palette.onAccent
                     weekday == DayOfWeek.SATURDAY.value || weekday == DayOfWeek.SUNDAY.value ->
-                        WidgetPalette.WEEKEND
+                        palette.weekend
 
-                    else -> WidgetPalette.TEXT_PRIMARY
+                    else -> palette.textPrimary
                 },
             )
             views.setInt(cellBgId, "setBackgroundResource", 0)
@@ -156,6 +170,7 @@ internal object WidgetRender {
                 val pad = (8 * context.resources.displayMetrics.density).toInt()
                 val vpad = (3 * context.resources.displayMetrics.density).toInt()
                 views.setViewPadding(dateId, pad, vpad, pad, vpad)
+                views.tintBackground(dateId, palette.todayBackground)
             } else {
                 views.setViewPadding(dateId, 0, 0, 0, 0)
             }
@@ -168,7 +183,7 @@ internal object WidgetRender {
                 views.setTextViewText(lunarId, subject)
                 views.setTextViewTextSize(lunarId, TypedValue.COMPLEX_UNIT_SP, LUNAR_SP)
                 views.setViewVisibility(lunarId, View.VISIBLE)
-                views.setTextColor(lunarId, subjectColor(info))
+                views.setTextColor(lunarId, subjectColor(info, palette))
             }
 
             val holiday = if (settings.showHoliday) info?.holiday else null
@@ -179,18 +194,22 @@ internal object WidgetRender {
                 views.setTextViewTextSize(badgeId, TypedValue.COMPLEX_UNIT_SP, BADGE_SP)
                 views.setTextColor(
                     badgeId,
-                    if (holiday.off) WidgetPalette.MINT_TEXT else WidgetPalette.WORK_TEXT,
+                    if (holiday.off) palette.restText else palette.workText,
                 )
                 views.setInt(
                     badgeId,
                     "setBackgroundResource",
                     if (holiday.off) R.drawable.widget_pill_mint else R.drawable.widget_pill_work,
                 )
-                views.setViewVisibility(badgeId, View.VISIBLE)
+                views.tintBackground(
+                    badgeId,
+                    if (holiday.off) palette.restBackground else palette.workBackground,
+                )
             }
 
             val hasEvents = epochDay != null && settings.showDots && state.hasEvents(epochDay)
             views.setViewVisibility(dotId, if (hasEvents) View.VISIBLE else View.INVISIBLE)
+            views.tintBackground(dotId, palette.dot)
         }
 
         val weeks = ((startColumn + daysInMonth) + 6) / 7
@@ -198,6 +217,7 @@ internal object WidgetRender {
             views.setViewVisibility(id, if (row < weeks) View.VISIBLE else View.GONE)
         }
 
+        views.tintBackground(R.id.widget_bg, palette.card)
         applyBackgroundAlpha(views, settings)
         return views
     }
@@ -209,6 +229,7 @@ internal object WidgetRender {
         val state = WidgetState(context)
         val settings = state.settings
         val large = settings.large
+        val palette = WidgetPalette.of(context)
         val views = RemoteViews(
             context.packageName,
             if (large) R.layout.widget_today_large else R.layout.widget_today,
@@ -219,10 +240,13 @@ internal object WidgetRender {
 
         views.setOnClickPendingIntent(R.id.widget_root, openApp(context))
         views.setTextViewText(R.id.today_day, today.dayOfMonth.toString())
+        views.setTextColor(R.id.today_day, palette.accent)
         views.setTextViewText(
             R.id.today_month_week,
             "${today.monthValue}月 · ${CN_WEEKDAYS[today.dayOfWeek.value - 1]}",
         )
+        views.setTextColor(R.id.today_month_week, palette.textPrimary)
+        views.setTextColor(R.id.today_lunar, palette.textSecondary)
 
         val parts = buildList {
             if (settings.showHoliday) {
@@ -249,7 +273,7 @@ internal object WidgetRender {
         )
         views.setTextColor(
             R.id.today_extra,
-            if (count == 0) WidgetPalette.TEXT_SECONDARY else WidgetPalette.ACCENT,
+            if (count == 0) palette.textSecondary else palette.accent,
         )
         if (count > 0) {
             val line = if (parts.isEmpty()) {
@@ -274,10 +298,11 @@ internal object WidgetRender {
             views.setTextColor(
                 id,
                 when {
-                    isToday -> WidgetPalette.WHITE
+                    isToday -> palette.onAccent
                     date.dayOfWeek.value == DayOfWeek.SATURDAY.value ||
-                        date.dayOfWeek.value == DayOfWeek.SUNDAY.value -> WidgetPalette.WEEKEND
-                    else -> WidgetPalette.TEXT_PRIMARY
+                        date.dayOfWeek.value == DayOfWeek.SUNDAY.value -> palette.weekend
+
+                    else -> palette.textPrimary
                 },
             )
             views.setInt(
@@ -285,18 +310,21 @@ internal object WidgetRender {
                 "setBackgroundResource",
                 if (isToday) R.drawable.widget_mini_today else 0,
             )
+            if (isToday) views.tintBackground(id, palette.todayBackground)
         }
 
+        views.tintBackground(R.id.widget_bg, palette.card)
         applyBackgroundAlpha(views, settings)
         return views
     }
 
-    private fun subjectColor(info: WidgetDayInfo?): Int = when (info?.subjectKind) {
-        SubjectKind.TERM -> WidgetPalette.TERM_TEXT
-        SubjectKind.CHINESE -> WidgetPalette.CN_FESTIVAL
-        SubjectKind.FOREIGN -> WidgetPalette.FOREIGN_FESTIVAL
-        else -> WidgetPalette.TEXT_SECONDARY
-    }
+    private fun subjectColor(info: WidgetDayInfo?, palette: WidgetPalette): Int =
+        when (info?.subjectKind) {
+            SubjectKind.TERM -> palette.term
+            SubjectKind.CHINESE -> palette.cnFestival
+            SubjectKind.FOREIGN -> palette.foreignFestival
+            else -> palette.textSecondary
+        }
 
     // ------------------------------------------------------------------- mini
 
@@ -305,6 +333,7 @@ internal object WidgetRender {
         val state = WidgetState(context)
         val settings = state.settings
         val large = settings.large
+        val palette = WidgetPalette.of(context)
         val views = RemoteViews(context.packageName, R.layout.widget_mini)
         val month = YearMonth.now()
         val document = state.month(month)
@@ -326,6 +355,7 @@ internal object WidgetRender {
         }
 
         views.setTextViewText(R.id.mini_title, "${month.monthValue}月")
+        views.setTextColor(R.id.mini_title, palette.textPrimary)
         views.setTextViewTextSize(
             R.id.mini_title,
             TypedValue.COMPLEX_UNIT_SP,
@@ -338,20 +368,20 @@ internal object WidgetRender {
             views.setTextColor(
                 id,
                 if (isWeekendColumn(column, settings.weekStartMonday)) {
-                    WidgetPalette.WEEKEND
+                    palette.weekend
                 } else {
-                    WidgetPalette.TEXT_SECONDARY
+                    palette.textSecondary
                 },
             )
         }
 
         WidgetIds.miniDate.forEachIndexed { index, id ->
-            val dayNumber = index - startColumn + 1
             views.setTextViewTextSize(
                 id,
                 TypedValue.COMPLEX_UNIT_SP,
                 if (large) MINI_DATE_LARGE_SP else MINI_DATE_SP,
             )
+            val dayNumber = index - startColumn + 1
             if (dayNumber < 1 || dayNumber > daysInMonth) {
                 views.setTextViewText(id, "")
                 views.setInt(id, "setBackgroundResource", 0)
@@ -364,28 +394,40 @@ internal object WidgetRender {
             val isToday = epochDay != null && epochDay == todayEpochDay
 
             views.setTextViewText(id, dayNumber.toString())
+            views.setTextColor(
+                id,
+                when {
+                    isToday -> palette.onAccent
+                    weekday == DayOfWeek.SATURDAY.value || weekday == DayOfWeek.SUNDAY.value ->
+                        palette.weekend
+
+                    else -> palette.textPrimary
+                },
+            )
             views.setInt(
                 id,
                 "setBackgroundResource",
                 if (isToday) R.drawable.widget_mini_today else 0,
             )
-            views.setTextColor(
-                id,
-                when {
-                    isToday -> WidgetPalette.WHITE
-                    weekday == DayOfWeek.SATURDAY.value || weekday == DayOfWeek.SUNDAY.value ->
-                        WidgetPalette.WEEKEND
-
-                    else -> WidgetPalette.TEXT_PRIMARY
-                },
-            )
+            if (isToday) views.tintBackground(id, palette.todayBackground)
         }
 
+        views.tintBackground(R.id.widget_bg, palette.card)
         applyBackgroundAlpha(views, settings)
         return views
     }
 
     // ---------------------------------------------------------------- shared
+
+    /**
+     * Repaints the background of [id] with a wallpaper tone. The shape still
+     * comes from the drawable the layout (or an earlier call) put there, so the
+     * rounded corners survive; a null [color] leaves the fixed palette alone.
+     */
+    private fun RemoteViews.tintBackground(id: Int, color: Int?) {
+        if (color == null || Build.VERSION.SDK_INT < Build.VERSION_CODES.S) return
+        setColorStateList(id, "setBackgroundTintList", ColorStateList.valueOf(color))
+    }
 
     /**
      * Repaints every instance of [provider] and re-arms the midnight alarm.
