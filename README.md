@@ -2,7 +2,7 @@
 
 改编自软糖日历 v1.1.0，原应用下载网址为：wwbqr.lanzn.com/iIBrA4fj04le?ebtp2&error=time?p。密码：44kg。未获得原作者授权许可，侵删。
 
-一个离线、无广告、无网络权限的中文日历 App：农历、24 节气、**黄历宜忌**、
+一个离线、无广告的中文日历 App：农历、24 节气、**黄历宜忌**、
 **重复日程提醒**、可换透明度的**桌面小组件**。
 
 > 2.0 用 **Rust + egui** 重写了整个界面与领域逻辑（不再是 Compose），
@@ -123,6 +123,7 @@ python scripts\build_holidays.py
 - `POST_NOTIFICATIONS`：日程提醒
 - `SCHEDULE_EXACT_ALARM`：准点提醒、小组件午夜刷新
 - `RECEIVE_BOOT_COMPLETED`：开机恢复闹钟与小组件
+- `INTERNET`：节假日自动更新（默认每 1 个月取一次固定地址，设置里可关；除此之外不联网）
 
 ## 已知限制
 
